@@ -1,10 +1,11 @@
-# Going live on Render
+# Going live: Vercel and Render
 
-Everything runs on Render's free plan, in Frankfurt (the closest region to Malawi). One file, [`render.yaml`](../render.yaml), describes it all:
+The site is on **Vercel** (from v0.10.0), described by [`frontend/vercel.json`](../frontend/vercel.json). Vercel hosts the React app, records page views with Vercel Web Analytics, and forwards `/api/*` to the API. The API and database stay on Render's free plan, in Frankfurt (the closest region to Malawi), described by [`render.yaml`](../render.yaml):
 
-| Render service | What it is | Free plan |
+| Service | What it is | Free plan |
 |---|---|---|
-| `ticket-doctor` | The React app (static site on Render's CDN). Forwards `/api/*` to the API | Free, always on |
+| Vercel project `ticket-doctor` | The React app on Vercel's CDN, plus analytics. Forwards `/api/*` to the API | Free (Hobby), always on |
+| `ticket-doctor` (Render) | The old address, ticket-doctor.onrender.com: only redirects to Vercel, so shared links keep working. Keep until at least 2027-03-01 | Free, always on |
 | `ticket-doctor-api` | The Go API, running the release image from `ghcr.io` | Sleeps after 15 minutes idle; the first request then takes about a minute |
 | `ticket-doctor-db` | PostgreSQL 17, 1 GB | **Expires 30 days after creation.** You then have 14 days to upgrade before Render deletes it |
 
@@ -18,6 +19,8 @@ Secrets never go in the repository, in chat or in commit messages. Store them in
 ## One-time setup
 
 **Done on 2026-11-27:** live at https://ticket-doctor.onrender.com (`v0.4.0`). The database expires around **27 December 2026**.
+
+The steps below are the original Render setup. Since v0.10.0 the site is on Vercel: after them, follow [Moving the site to Vercel](#moving-the-site-to-vercel), which replaces `RENDER_SITE_SERVICE_ID` with the Vercel settings.
 
 Do these in order when setting it up again, e.g. in a new workspace.
 
@@ -87,6 +90,45 @@ No environment variables need setting by hand on Render: `render.yaml` sets them
 
 Setup is done. From here on, a version tag is the only way anything reaches production, and running the Release workflow for an older tag rolls back to it.
 
+## Moving the site to Vercel
+
+Vercel can't be set up from the repository: someone with the Vercel account does steps 1 to 4 once. Until the variables in step 3 exist, releases still deploy the API and skip the site.
+
+### 1. Create the project
+1. Sign in at [vercel.com](https://vercel.com) with **GitHub**, and allow Vercel to see `Late-Night-Crew/ticket-doctor` (an organisation owner may need to approve).
+2. **Add New → Project**, import `ticket-doctor`.
+3. **Root Directory: `frontend`**. Vercel detects Vite; `vercel.json` sets the rest. Don't add environment variables: `.env.production` has them.
+4. **Deploy.** The first deploy is from `main`. After that, `vercel.json` turns off deploys on push, so only releases deploy.
+5. The project's address is **https://ticket-doctor.vercel.app** (created 2026-12-01). It goes in `SITE_URL` below.
+
+### 2. Turn on Analytics
+Project → **Analytics → Enable** (Web Analytics; the free plan includes a monthly allowance of events). It counts page views without cookies. Saved-ticket ids are replaced by `[id]` before anything is sent ([App.tsx](../frontend/src/App.tsx)).
+
+### 3. Let releases deploy the site
+
+```bash
+gh secret set   VERCEL_TOKEN      --repo Late-Night-Crew/ticket-doctor                        # Account settings → Tokens, scoped to the team
+gh variable set VERCEL_ORG_ID     --repo Late-Night-Crew/ticket-doctor --body team_...         # Team settings → General → Team ID
+gh variable set VERCEL_PROJECT_ID --repo Late-Night-Crew/ticket-doctor --body prj_...          # Project → Settings → General → Project ID
+gh variable set SITE_URL          --repo Late-Night-Crew/ticket-doctor --body https://ticket-doctor.vercel.app
+gh variable delete RENDER_SITE_SERVICE_ID --repo Late-Night-Crew/ticket-doctor                 # no longer used
+```
+
+`SITE_URL` is also written into the link-preview tags at build, so WhatsApp and Facebook previews point at the right address. If you later add a custom domain, change `SITE_URL` to it and release.
+
+Then release the next version (or **Actions → Release → Run workflow** with the latest tag). The run deploys the API to Render, builds the site from the tagged commit and uploads it to Vercel, then checks `SITE_URL/api/health`.
+
+### 4. Turn the Render site into a redirect
+Old links (including shared saved tickets, `/t/...`) point at `ticket-doctor.onrender.com`. `render.yaml` now makes that static site redirect every path to `https://ticket-doctor.vercel.app`, and adds the Vercel address to the API's `TD_ALLOWED_ORIGINS`. Apply it **after v0.10.0 is released and live** (step 3):
+
+1. **Blueprints → ticket-doctor → Manual Sync.** A sync sets the API image to the tag in `render.yaml` (`v0.10.0`), which is why it waits for that release.
+2. Render → `ticket-doctor` (the static site) → **Manual Deploy → Deploy latest commit**, so the new build (a folder with only `robots.txt`) replaces the old app. Until then Render still serves the old `index.html` at `/`, because files win over redirect rules.
+3. Check: `curl -sI https://ticket-doctor.onrender.com/t/anything` answers `301` with `location: https://ticket-doctor.vercel.app/t/anything`.
+
+Keep the redirect running for at least 90 days, the life of a saved ticket (until 2027-03-01). Before any later Manual Sync, set the image tag in `render.yaml` to the latest release first.
+
+**Rolling back** past the move: tags before v0.10.0 have no `vercel.json`, so don't rerun the Release workflow for them; use **Vercel → Deployments → Instant Rollback** for the site instead.
+
 ## The 30-day database limit
 
 The free database expires **30 days after it was created**. Render emails before it does. The date is on the database's page. Before then, decide what to do:
@@ -112,7 +154,7 @@ pg_dump "$EXTERNAL_DATABASE_URL" --data-only --table=analysed_legs --table=sugge
 
 **2. Create the first admin, in the browser.**
 1. On the same Environment page, add `TD_ADMIN_SETUP_CODE` with **Generate** (or any value of 16+ characters), then **Save and deploy**.
-2. When the deploy is live, open `https://ticket-doctor.onrender.com/admin/setup`.
+2. When the deploy is live, open `https://ticket-doctor.vercel.app/admin/setup`.
 3. Paste the setup code (the eye or copy icon beside it in Render), choose a username and password, and you're signed in.
 
 Setup only works while **no** admin account exists. After that it refuses even the right code, so a leaked code is useless. Delete `TD_ADMIN_SETUP_CODE` afterwards anyway.
@@ -138,6 +180,7 @@ unset TD_DATABASE_URL
 | Import now | Actions → Import → Run workflow |
 | Check scores now | Actions → Scores → Run workflow (does nothing if no game is awaiting a result) |
 | Logs | Render → `ticket-doctor-api` → Logs (JSON, one line per request) |
-| Is it up? | `https://ticket-doctor.onrender.com/api/health` shows the running version |
+| Is it up? | `https://ticket-doctor.vercel.app/api/health` shows the running version |
+| Visitors | Vercel → project → Analytics |
 | Enter a missing result | `/admin` → Results (the next import replaces it if its file has the game). Usually unnecessary now: score checks fill results in within about 30 minutes |
 | Free hours | All free web services in the workspace share 750 hours a month (sleeping ones use none). If they run out, Render suspends them until the 1st |

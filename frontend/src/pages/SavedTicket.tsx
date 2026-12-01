@@ -105,10 +105,12 @@ function TicketOutcomes({ summary: s, legs, checkedAt }: { summary: SavedSummary
         <dt>{c.ticketAsPicked}</dt>
         <dd>
           <OutcomeBadge outcome={s.original_ticket} label={c.ticketOutcome[s.original_ticket]} />
+          <span className="small td-num ms-2">{c.gamesWon(s.original.won, s.legs)}</span>
         </dd>
         <dt>{c.ticketAsPlaced}</dt>
         <dd>
           <OutcomeBadge outcome={s.final_ticket} label={c.ticketOutcome[s.final_ticket]} />
+          <span className="small td-num ms-2">{c.gamesWon(s.final.won, s.legs)}</span>
         </dd>
       </dl>
       <HowFarResult legs={legs} />

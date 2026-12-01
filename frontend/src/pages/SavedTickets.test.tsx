@@ -107,6 +107,7 @@ describe('Saved tickets (V2, FR-9)', () => {
 
     const result = screen.getByRole('region', { name: 'Ticket result' })
     expect(result).toHaveTextContent('1 of 3 games played')
+    expect(result).toHaveTextContent(/\d of 3 games won/)
     expect(result).toHaveTextContent(/15 to 30 minutes after full time.*Results last checked at \d/)
   })
 
