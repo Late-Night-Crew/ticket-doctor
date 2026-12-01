@@ -27,16 +27,26 @@ function dropMockWorker(useMocks: boolean): Plugin {
   }
 }
 
+/**
+ * Link previews need absolute URLs. On Vercel the build knows the production
+ * address (custom domain if one is set); SITE_URL overrides it; local builds fall back to localhost.
+ */
+function siteUrl(): Plugin {
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  const url = (process.env.SITE_URL || (vercel ? `https://${vercel}` : 'http://localhost:4173')).replace(/\/$/, '')
+  return { name: 'site-url', transformIndexHtml: (html) => html.replaceAll('%SITE_URL%', url) }
+}
+
 export default defineConfig(({ command, mode }) => ({
   // VITE_API_PROXY=http://localhost:8080 sends /api to a local Go API, so the
-  // app and API share an origin as on Render (needed for the admin cookie).
+  // app and API share an origin as in production (needed for the admin cookie).
   server: {
     proxy: loadEnv(mode, process.cwd(), 'VITE_').VITE_API_PROXY
       ? { '/api': loadEnv(mode, process.cwd(), 'VITE_').VITE_API_PROXY }
       : undefined,
   },
   // Read .env files too, so a mock-enabled preview deploy keeps its worker.
-  plugins: [react(), dropMockWorker(loadEnv(mode, process.cwd(), 'VITE_').VITE_USE_MOCKS === 'true')],
+  plugins: [react(), siteUrl(), dropMockWorker(loadEnv(mode, process.cwd(), 'VITE_').VITE_USE_MOCKS === 'true')],
   css: {
     preprocessorOptions: {
       scss: {

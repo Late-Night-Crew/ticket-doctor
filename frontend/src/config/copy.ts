@@ -197,6 +197,7 @@ export const COPY = {
     ticketAsPlaced: 'Your ticket with the swaps you chose',
     ticketOutcome: { won: 'Won', lost: 'Lost', pending: 'Not decided yet' },
     legsSettled: (n: number, of: number) => `${n} of ${of} games played`,
+    gamesWon: (n: number, of: number) => `${n} of ${of} games won`,
     pairsTitle: 'Your picks next to our suggestions',
     pairsHelp: 'For every swap we suggested, how it did against your own pick in the same game. Misses count as much as hits.',
     pairs: {

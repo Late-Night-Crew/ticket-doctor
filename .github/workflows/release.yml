@@ -2,7 +2,7 @@
 # existing tag (re-release / rollback). See RELEASING.md.
 #
 #   prepare ──► frontend checks ──┐
-#           └─► backend checks ───┴─► image ──► github-release ──► deploy (Render)
+#           └─► backend checks ───┴─► image ──► github-release ──► deploy (API: Render, site: Vercel)
 #
 # Each arrow is "needs:": a job starts only when the jobs it needs succeeded.
 
@@ -209,68 +209,95 @@ jobs:
             echo "Created release $TAG."
           fi
 
-  # 5. Deploy the release to Render (render.yaml, Docs/DEPLOY.md): the API runs
-  #    exactly the image built above, the frontend is built from exactly the
-  #    tagged commit. Running this workflow by hand for an older tag deploys that
-  #    tag: that's the rollback.
+  # 5. Deploy the release (Docs/DEPLOY.md): the API on Render runs exactly the
+  #    image built above; the site on Vercel is built from exactly the tagged
+  #    commit. Running this workflow by hand for an older tag deploys that tag:
+  #    that's the rollback (for tags before the move to Vercel, use Vercel's
+  #    Instant Rollback instead: those commits have no vercel.json).
   #
   #    Needs (Settings → Secrets and variables → Actions):
   #      secret   RENDER_API_KEY           Render → Account settings → API keys
   #      variable RENDER_API_SERVICE_ID    ticket-doctor-api's id (srv-...)
-  #      variable RENDER_SITE_SERVICE_ID   ticket-doctor's id (srv-...)
-  #      variable SITE_URL                 e.g. https://ticket-doctor.onrender.com
+  #      secret   VERCEL_TOKEN             Vercel → Account settings → Tokens
+  #      variable VERCEL_ORG_ID            Vercel team id (team_...), from Team settings
+  #      variable VERCEL_PROJECT_ID        Vercel project id (prj_...), from Project settings
+  #      variable SITE_URL                 the site's address on Vercel, e.g. https://ticket-doctor-xyz.vercel.app
   #    Until they exist the job says so and skips, so releases still work.
   deploy:
-    name: Deploy to Render
+    name: Deploy
     needs: [prepare, github-release]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Shows each deploy under Deployments → production on the repository page.
     environment: production
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      API_SERVICE: ${{ vars.RENDER_API_SERVICE_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      SHA: ${{ needs.prepare.outputs.sha }}
     steps:
-      - name: Deploy and wait
-        env:
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-          API_SERVICE: ${{ vars.RENDER_API_SERVICE_ID }}
-          SITE_SERVICE: ${{ vars.RENDER_SITE_SERVICE_ID }}
-          SITE_URL: ${{ vars.SITE_URL }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          SHA: ${{ needs.prepare.outputs.sha }}
+      - name: Check hosting is set up
+        id: ready
         run: |
-          if [ -z "$RENDER_API_KEY" ] || [ -z "$API_SERVICE" ] || [ -z "$SITE_SERVICE" ] || [ -z "$SITE_URL" ]; then
-            echo "::notice::Render isn't set up yet (see Docs/DEPLOY.md), so $TAG was released but not deployed."
-            exit 0
-          fi
+          for v in RENDER_API_KEY API_SERVICE VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID SITE_URL; do
+            if [ -z "${!v}" ]; then
+              echo "::notice::Hosting isn't set up yet ($v is missing, see Docs/DEPLOY.md), so $TAG was released but not deployed."
+              exit 0
+            fi
+          done
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      # API first: it migrates the database on start, and the new site may need it.
+      - name: Deploy the API to Render
+        if: steps.ready.outputs.ok == 'true'
+        run: |
           render() { # method path [json body]
             curl -fsS -X "$1" "https://api.render.com/v1$2" \
               -H "Authorization: Bearer $RENDER_API_KEY" -H "Accept: application/json" \
               ${3:+-H "Content-Type: application/json" -d "$3"}
           }
-          # Start a deploy and wait until Render says it's live.
-          deploy() { # service body label
-            id="$(render POST "/services/$1/deploys" "$2" | jq -r .id)"
-            echo "$3: deploy $id started"
-            for i in $(seq 1 100); do
-              status="$(render GET "/services/$1/deploys/$id" | jq -r .status)"
-              case "$status" in
-                live) echo "$3: live"; return 0 ;;
-                *failed|canceled|deactivated) echo "::error::$3 deploy $id ended as $status"; return 1 ;;
-              esac
-              sleep 15
-            done
-            echo "::error::$3 deploy $id still $status after 25 minutes"; return 1
-          }
-          # API first (it migrates the database on start), then the frontend.
-          deploy "$API_SERVICE" "{\"imageUrl\": \"$IMAGE:$TAG\"}" "API"
-          deploy "$SITE_SERVICE" "{\"commitId\": \"$SHA\"}" "Frontend"
+          id="$(render POST "/services/$API_SERVICE/deploys" "{\"imageUrl\": \"$IMAGE:$TAG\"}" | jq -r .id)"
+          echo "API: deploy $id started"
+          for i in $(seq 1 100); do
+            status="$(render GET "/services/$API_SERVICE/deploys/$id" | jq -r .status)"
+            case "$status" in
+              live) echo "API: live"; exit 0 ;;
+              *failed|canceled|deactivated) echo "::error::API deploy $id ended as $status"; exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo "::error::API deploy $id still $status after 25 minutes"; exit 1
+
+      - uses: actions/checkout@v7
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - uses: actions/setup-node@v7
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          node-version: 22
+
+      - name: Deploy the site to Vercel
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          # Build here, from the tagged commit, then upload the result. The
+          # project's Root Directory setting (frontend) points it at vercel.json.
+          # SITE_URL also goes into the link-preview tags (vite.config.ts).
+          vercel="npx --yes vercel@65.16.0"
+          $vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          $vercel build --prod --token="$VERCEL_TOKEN"
+          url="$($vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")"
+          echo "Site: live ($url)"
 
       - name: Check the live site
-        if: vars.SITE_URL != ''
-        env:
-          SITE_URL: ${{ vars.SITE_URL }}
-          TAG: ${{ needs.prepare.outputs.tag }}
+        if: steps.ready.outputs.ok == 'true'
         run: |
-          # Through the static site's /api rewrite, so this checks the whole path.
+          # Through the site's /api rewrite, so this checks the whole path.
           # The free API may take a minute to wake up.
           for i in $(seq 1 12); do
             version="$(curl -fsS --max-time 60 "$SITE_URL/api/health" | jq -r .version || true)"

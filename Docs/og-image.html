@@ -1,0 +1,61 @@
+<!doctype html>
+<!--
+  Source for frontend/public/og-image.jpg, the link preview on WhatsApp, Facebook, X etc.
+  Regenerate after editing (headless Chrome's viewport is shorter than its window,
+  so render tall and crop to 1200x630; JPEG keeps it under WhatsApp's ~300 KB):
+    google-chrome --headless=new --hide-scrollbars --window-size=1200,800 \
+      --screenshot=/tmp/og.png Docs/og-image.html
+    python3 -c "from PIL import Image; Image.open('/tmp/og.png').convert('RGB').crop((0,0,1200,630)).save('frontend/public/og-image.jpg', quality=88, optimize=True)"
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+    background: radial-gradient(circle at 85% 15%, #17786f 0, #0f5c56 45%, #0a403c 100%);
+    color: #fff; display: flex; align-items: center; gap: 56px; padding: 64px 72px;
+  }
+  .left { flex: 1 1 0; }
+  .brand { display: flex; align-items: center; gap: 16px; font-size: 34px; font-weight: 700; letter-spacing: -.5px; }
+  .brand svg { width: 56px; height: 56px; }
+  h1 { font-size: 64px; line-height: 1.05; letter-spacing: -1.5px; margin: 36px 0 22px; font-weight: 800; }
+  p { font-size: 27px; line-height: 1.35; color: #cfe7e3; }
+  .foot { margin-top: 40px; font-size: 20px; color: #9cc9c2; }
+  .ticket {
+    flex: 0 0 400px; background: #fff; color: #17201f; border-radius: 22px; padding: 26px 26px 20px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.35); transform: rotate(2deg);
+  }
+  .ticket h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1.5px; color: #5d6b69; margin-bottom: 14px; }
+  .leg { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; border-top: 1px solid #e5ebea; }
+  .leg b { display: block; font-size: 19px; }
+  .leg span { font-size: 15px; color: #5d6b69; }
+  .tag { font-style: normal; font-size: 14px; font-weight: 700; padding: 6px 11px; border-radius: 999px; white-space: nowrap; }
+  .ok { background: #dcf2e6; color: #146c43; }
+  .risk { background: #fde3e1; color: #a52a1f; }
+  .mid { background: #fff1d1; color: #8a5a00; }
+  .sum { margin-top: 10px; padding-top: 14px; border-top: 2px dashed #d5dddc; font-size: 17px; font-weight: 600; color: #0f5c56; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="brand">
+      <svg viewBox="0 0 32 32"><path fill="#fff" d="M4 7a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v5a4 4 0 0 0 0 8v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-5a4 4 0 0 0 0-8z"/><path fill="#0f5c56" d="M14 10h4v4h4v4h-4v4h-4v-4h-4v-4h4z"/></svg>
+      Ticket Doctor
+    </div>
+    <h1>Check your bet ticket before you place it.</h1>
+    <p>Leg by leg, it flags the risky picks and suggests better-supported markets.</p>
+    <div class="foot">Free · No account · 18+ Play responsibly</div>
+  </div>
+  <div class="ticket" aria-hidden="true">
+    <h2>Your ticket</h2>
+    <div class="leg"><div><b>Home win</b><span>Arsenal v Fulham</span></div><em class="tag ok">Low risk</em></div>
+    <div class="leg"><div><b>Over 3.5 goals</b><span>Lazio v Torino</span></div><em class="tag risk">High risk</em></div>
+    <div class="leg"><div><b>Both teams score</b><span>Leeds v Everton</span></div><em class="tag mid">Medium risk</em></div>
+    <div class="leg"><div><b>Away win</b><span>Mainz v Bayern</span></div><em class="tag ok">Low risk</em></div>
+    <div class="sum">1 swap suggested →</div>
+  </div>
+</body>
+</html>

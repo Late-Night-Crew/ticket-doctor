@@ -71,7 +71,11 @@ function TicketRow({ ticket: t }: { ticket: SavedTicket }) {
         <div className="fw-semibold text-body">
           {c.savedOn(day(t.updated_at))} · {c.legsCount(s.legs)}
         </div>
-        <div className="small text-body-secondary">{c.legsSettled(s.settled, s.legs)}</div>
+        <div className="small text-body-secondary">
+          {s.settled > 0 && <span className="td-num fw-semibold text-body">{c.gamesWon(s.final.won, s.legs)}</span>}
+          {s.settled > 0 && s.settled < s.legs && ' · '}
+          {s.settled < s.legs && c.legsSettled(s.settled, s.legs)}
+        </div>
       </div>
       <span className={`badge ${t.status === 'settled' ? 'text-bg-primary' : 'text-bg-secondary'}`}>
         {t.status === 'settled' ? c.settled : c.pending}

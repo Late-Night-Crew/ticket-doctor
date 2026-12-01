@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
+import { Analytics, type BeforeSendEvent } from '@vercel/analytics/react'
 import { Route, Routes } from 'react-router'
 import { AppLayout, PageSpinner } from './components/AppLayout'
 import Home from './pages/Home'
@@ -25,31 +26,40 @@ const Styleguide = import.meta.env.DEV ? lazy(() => import('./pages/Styleguide')
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="admin/login" element={<Lazy><AdminLogin /></Lazy>} />
-      <Route path="admin/setup" element={<Lazy><AdminSetup /></Lazy>} />
-      <Route path="admin" element={<Lazy><AdminLayout /></Lazy>}>
-        <Route index element={<AdminDashboard />} />
-        <Route path="results" element={<AdminResults />} />
-        <Route path="thresholds" element={<AdminThresholds />} />
-        <Route path="admins" element={<AdminAccounts />} />
-        <Route path="calibration" element={<AdminCalibration />} />
-        <Route path="*" element={<NotFound />} />
-      </Route>
-      <Route element={<AppLayout />}>
-        <Route index element={<Home />} />
-        <Route path="ticket" element={<Builder />} />
-        <Route path="ticket/analysis" element={<Analysis />} />
-        <Route path="wizard/*" element={<Wizard />} />
-        <Route path="results" element={<Results />} />
-        <Route path="glossary" element={<Glossary />} />
-        <Route path="t/:id" element={<SavedTicket />} />
-        <Route path="tickets" element={<MyTickets />} />
-        {Styleguide && <Route path="dev/styleguide" element={<Styleguide />} />}
-        <Route path="*" element={<NotFound />} />
-      </Route>
-    </Routes>
+    <>
+      {/* Page views, cookieless. Only records on Vercel; in dev it just logs to the console. */}
+      <Analytics beforeSend={hidePrivateIds} />
+      <Routes>
+        <Route path="admin/login" element={<Lazy><AdminLogin /></Lazy>} />
+        <Route path="admin/setup" element={<Lazy><AdminSetup /></Lazy>} />
+        <Route path="admin" element={<Lazy><AdminLayout /></Lazy>}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="results" element={<AdminResults />} />
+          <Route path="thresholds" element={<AdminThresholds />} />
+          <Route path="admins" element={<AdminAccounts />} />
+          <Route path="calibration" element={<AdminCalibration />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+        <Route element={<AppLayout />}>
+          <Route index element={<Home />} />
+          <Route path="ticket" element={<Builder />} />
+          <Route path="ticket/analysis" element={<Analysis />} />
+          <Route path="wizard/*" element={<Wizard />} />
+          <Route path="results" element={<Results />} />
+          <Route path="glossary" element={<Glossary />} />
+          <Route path="t/:id" element={<SavedTicket />} />
+          <Route path="tickets" element={<MyTickets />} />
+          {Styleguide && <Route path="dev/styleguide" element={<Styleguide />} />}
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </>
   )
+}
+
+/** Saved-ticket links are private (anyone with one can view it), so analytics sees /t/[id], never the id. */
+function hidePrivateIds(event: BeforeSendEvent): BeforeSendEvent {
+  return { ...event, url: event.url.replace(/\/t\/[^/?#]+/, '/t/[id]') }
 }
 
 /** Pages outside the public layout need their own loading fallback. */

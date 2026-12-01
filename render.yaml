@@ -1,19 +1,23 @@
-# Render Blueprint: everything Ticket Doctor runs on, in one file.
+# Render Blueprint: the API and database. From v0.10.0 the site is on Vercel
+# (frontend/vercel.json, https://ticket-doctor.vercel.app); the static site
+# below only redirects the old address there (Docs/DEPLOY.md, "Moving the site
+# to Vercel"), so links already shared, like saved tickets, keep working.
 # See Docs/DEPLOY.md for the one-time setup and RELEASING.md for releases.
 #
-#   browser ──► ticket-doctor (static site, CDN)
-#                 ├─ /api/* ──rewrite──► ticket-doctor-api (Go, image from ghcr.io)
-#                 └─ /*  ──► the React app             │
-#                                                      ▼
+#   browser ──► ticket-doctor.vercel.app (Vercel: the React app, analytics)
+#                 └─ /api/* ──rewrite──► ticket-doctor-api (Go, image from ghcr.io)
+#                                                      │
+#   ticket-doctor.onrender.com ──redirect──► Vercel    ▼
 #                                         ticket-doctor-db (Postgres)
 #
-# The browser only ever talks to the static site's address, so the API needs no
+# The browser only ever talks to the site's address, so the API needs no
 # CORS for it, and the Content-Security-Policy can be 'self' throughout.
 #
 # Releases, not this file, decide what's deployed: the Release workflow deploys
-# each version tag (API image and frontend commit) through Render's API. The
-# image tag below is only the first deploy. Turn the Blueprint's auto-sync off
-# (Docs/DEPLOY.md) so editing this file never redeploys an old version.
+# each version tag (API image to Render, site to Vercel). The image tag below
+# is only used on creation or a Manual Sync: keep it at the latest release, and
+# turn the Blueprint's auto-sync off (Docs/DEPLOY.md) so editing this file never
+# redeploys an old version.
 
 databases:
   - name: ticket-doctor-db
@@ -30,7 +34,7 @@ services:
     name: ticket-doctor-api
     runtime: image
     image:
-      url: ghcr.io/late-night-crew/ticket-doctor-api:v0.4.0
+      url: ghcr.io/late-night-crew/ticket-doctor-api:v0.10.0
     plan: free # sleeps after 15 minutes idle; the first request then takes about a minute
     region: frankfurt
     healthCheckPath: /api/health
@@ -43,7 +47,7 @@ services:
       # The static site's address. Requests arrive through its /api rewrite, so
       # this only matters for anyone calling the API from another origin.
       - key: TD_ALLOWED_ORIGINS
-        value: https://ticket-doctor.onrender.com
+        value: https://ticket-doctor.vercel.app
       # Only Render's proxies can reach the container, so trust X-Forwarded-For
       # from any of them: the per-IP rate limit then sees the visitor's address.
       - key: TD_TRUSTED_PROXIES
@@ -53,47 +57,18 @@ services:
       - key: TD_ADMIN_SESSION_SECRET
         generateValue: true
 
+  # The old site address, now only a redirect to Vercel. Render serves files
+  # that exist before any rule, so it publishes a folder with no index.html:
+  # every path, including /, then falls through to the redirect.
+  # Keep it at least 90 days (the life of a saved ticket), so until 2027-03-01.
   - type: web
     name: ticket-doctor
     runtime: static
     rootDir: frontend
-    buildCommand: npm ci && npm run build
-    staticPublishPath: ./dist
-    # Only releases deploy (by commit, from the Release workflow).
+    buildCommand: "mkdir -p moved && printf 'User-agent: *\\nAllow: /\\n' > moved/robots.txt"
+    staticPublishPath: ./moved
     autoDeployTrigger: 'off'
-    envVars:
-      - key: NODE_VERSION
-        value: '22'
-      - key: VITE_USE_MOCKS
-        value: 'false'
-      # Empty: the app calls /api on its own address (rewritten below).
-      - key: VITE_API_URL
-        value: ''
     routes:
-      # First match wins, and files that exist (index.html, /assets/...) are
-      # served before any rule.
-      - type: rewrite
-        source: /api/*
-        destination: https://ticket-doctor-api.onrender.com/api/*
-      - type: rewrite
+      - type: redirect
         source: /*
-        destination: /index.html
-    headers:
-      - path: /assets/*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
-      - path: /*
-        name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: Permissions-Policy
-        value: camera=(), microphone=(), geolocation=(), payment=()
+        destination: https://ticket-doctor.vercel.app/*
