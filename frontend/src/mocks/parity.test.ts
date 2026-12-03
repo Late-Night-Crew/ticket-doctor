@@ -41,7 +41,7 @@ const PERFECT: Pair = {
 /** Neighbouring teams in each league, plus the last pair reversed (a promoted side at home), plus PERFECT. */
 function pairs(): Pair[] {
   const out: Pair[] = [PERFECT]
-  for (const league of LEAGUES) {
+  for (const league of LEAGUES.filter((item) => ['epl', 'laliga', 'bundesliga'].includes(item.id))) {
     const teams = TEAMS.filter((t) => t.league_id === league.id)
     for (let i = 0; i + 1 < teams.length; i++) {
       out.push({ match_id: `${teams[i].id}-v-${teams[i + 1].id}`, home: teams[i].profiles.home, away: teams[i + 1].profiles.away })

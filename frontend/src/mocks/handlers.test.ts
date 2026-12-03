@@ -13,9 +13,12 @@ const post = (p: string, body: unknown) =>
   fetch(`${BASE}${p}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
 describe('mock API contract', () => {
-  it('lists the three MVP leagues with fixtures', async () => {
+  it('lists all free-tier leagues and serves fixtures', async () => {
     const leagues = await get<League[]>('/leagues')
-    expect(leagues.map((l) => l.id)).toEqual(['epl', 'laliga', 'bundesliga'])
+    expect(leagues.map((l) => l.id)).toEqual([
+      'epl', 'laliga', 'bundesliga', 'ucl', 'primeiraliga', 'eredivisie',
+      'championship', 'brasileirao', 'worldcup', 'euros', 'ligue1', 'seriea',
+    ])
     const fixtures = await get<Fixture[]>('/leagues/epl/fixtures?when=upcoming')
     expect(fixtures.length).toBeGreaterThan(0)
   })

@@ -159,7 +159,7 @@ func TestResultsCountSettledPicksAndSuggestions(t *testing.T) {
 	if res, _ := results.Results(ctx, "laliga", ""); len(res.Rows) != 0 {
 		t.Fatalf("laliga: %+v", res.Rows)
 	}
-	if _, err := results.Results(ctx, "seriea", ""); err == nil {
+	if _, err := results.Results(ctx, "not-a-league", ""); err == nil {
 		t.Fatal("unknown league should be an error")
 	}
 	if _, err := results.Results(ctx, "", "DC_12"); err == nil {
@@ -200,11 +200,11 @@ func TestFixturesByWindow(t *testing.T) {
 	if fs, _ := s.Fixtures(ctx, "laliga", Upcoming); len(fs) != 0 {
 		t.Errorf("laliga = %v", fs)
 	}
-	if _, err := s.Fixtures(ctx, "seriea", Upcoming); err == nil {
+	if _, err := s.Fixtures(ctx, "not-a-league", Upcoming); err == nil {
 		t.Error("unknown league should be a 404")
 	}
 	leagues, err := s.Leagues(ctx)
-	if err != nil || len(leagues) != 3 {
+	if err != nil || len(leagues) != 12 {
 		t.Fatalf("leagues = %v %v", leagues, err)
 	}
 }

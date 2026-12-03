@@ -10,6 +10,15 @@ export const LEAGUES: League[] = [
   { id: 'epl', name: 'Premier League', country: 'England' },
   { id: 'laliga', name: 'La Liga', country: 'Spain' },
   { id: 'bundesliga', name: 'Bundesliga', country: 'Germany' },
+  { id: 'ucl', name: 'Champions League', country: 'Europe' },
+  { id: 'primeiraliga', name: 'Primeira Liga', country: 'Portugal' },
+  { id: 'eredivisie', name: 'Eredivisie', country: 'Netherlands' },
+  { id: 'championship', name: 'Championship', country: 'England' },
+  { id: 'brasileirao', name: 'Serie A', country: 'Brazil' },
+  { id: 'worldcup', name: 'World Cup', country: 'World' },
+  { id: 'euros', name: 'European Championship', country: 'Europe' },
+  { id: 'ligue1', name: 'Ligue 1', country: 'France' },
+  { id: 'seriea', name: 'Serie A', country: 'Italy' },
 ]
 
 /** Team names; a trailing * marks a newly promoted side with too few matches. */
@@ -17,6 +26,15 @@ const TEAM_NAMES: Record<string, string[]> = {
   epl: ['Arsenal', 'Aston Villa', 'Brentford', 'Brighton', 'Chelsea', 'Everton', 'Fulham', 'Liverpool', 'Man City', 'Newcastle', 'Tottenham', 'Sunderland*'],
   laliga: ['Athletic Club', 'Atlético Madrid', 'Barcelona', 'Betis', 'Celta Vigo', 'Girona', 'Real Madrid', 'Real Sociedad', 'Sevilla', 'Valencia', 'Villarreal', 'Levante*'],
   bundesliga: ['Bayer Leverkusen', 'Bayern Munich', 'Dortmund', 'Eintracht Frankfurt', 'Freiburg', 'Hoffenheim', 'Mainz', 'RB Leipzig', 'Stuttgart', 'Werder Bremen', 'Wolfsburg', 'Hamburg*'],
+  ucl: ['Arsenal', 'Bayern Munich', 'Paris Saint-Germain', 'Real Madrid'],
+  primeiraliga: ['Benfica', 'Porto', 'Sporting CP', 'Braga'],
+  eredivisie: ['Ajax', 'PSV', 'Feyenoord', 'AZ Alkmaar'],
+  championship: ['Leeds United', 'Leicester City', 'Middlesbrough', 'Coventry City'],
+  brasileirao: ['Palmeiras', 'Flamengo', 'Botafogo', 'Fluminense'],
+  worldcup: ['Brazil', 'Argentina', 'France', 'England'],
+  euros: ['Portugal', 'Spain', 'Germany', 'Italy'],
+  ligue1: ['Paris Saint-Germain', 'Marseille', 'Monaco', 'Lille'],
+  seriea: ['Inter Milan', 'AC Milan', 'Juventus', 'Napoli'],
 }
 
 /* ---------- Seeded random ---------- */
@@ -104,7 +122,7 @@ const RAW_TEAMS: MockTeam[] = Object.entries(TEAM_NAMES).flatMap(([leagueId, nam
     const strength = clamp(1 - i / names.length + (seeded(hash(name))() - 0.5) * 0.3)
     const sample = promoted ? 4 : RULES.formWindow
     return {
-      id: slug(name),
+      id: ['epl', 'laliga', 'bundesliga'].includes(leagueId) ? slug(name) : `${leagueId}-${slug(name)}`,
       name,
       league_id: leagueId,
       form: formString(name),
@@ -190,7 +208,7 @@ function buildFixtures(now = new Date()): Fixture[] {
       const home = order[i]
       const away = order[i + 1]
       out.push({
-        id: `${league.id}-${home.id}-${away.id}`,
+        id: `${league.id}-${slug(home.name)}-${slug(away.name)}`,
         league_id: league.id,
         kickoff: kickoff.toISOString(),
         home: { id: home.id, name: home.name, form: home.form },

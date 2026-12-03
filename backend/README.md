@@ -13,7 +13,7 @@ cd backend
 psql -U postgres -h localhost -c "CREATE DATABASE ticketdoctor"   # once
 cp config.example.yaml config.yaml                                  # once; fill in the password
 task migrate      # apply migrations
-task import       # results and upcoming fixtures for the 3 leagues, rebuild team profiles (~5 s)
+task import       # results for 3 leagues, fixtures for all 12 free-tier competitions (with API key)
 task dev          # API on http://127.0.0.1:8080, try /api/leagues
 task check        # everything CI runs
 ```

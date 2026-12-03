@@ -47,8 +47,8 @@ type FixturesSource interface {
 	Fixtures(ctx context.Context, code string, from, to time.Time) ([]footballdataorg.Fixture, error)
 }
 
-// ImportOptions chooses what to import. Empty Leagues means every league with
-// a football-data.co.uk code.
+// ImportOptions chooses what to import. Empty Leagues means every CSV league,
+// plus API-only leagues when fixtures are enabled.
 type ImportOptions struct {
 	Leagues []string
 	Seasons []string
@@ -196,7 +196,7 @@ func (s *ImportService) leagues(ctx context.Context, only []string) ([]dbsqlc.Le
 	}
 	var out []dbsqlc.League
 	for _, l := range all {
-		if l.FdCode == nil || (len(only) > 0 && !want[l.ID]) {
+		if (l.FdCode == nil && (s.fixtures == nil || l.FdoCode == nil)) || (len(only) > 0 && !want[l.ID]) {
 			continue
 		}
 		out = append(out, l)
@@ -223,19 +223,21 @@ func (s *ImportService) importLeague(ctx context.Context, l dbsqlc.League, opts 
 		matches []footballdata.Match
 	}
 	var data []seasonRows
-	for _, season := range seasons {
-		matches, skipped, err := s.source.Results(ctx, *l.FdCode, season)
-		if err != nil {
-			return li, fmt.Errorf("season %s: %w", season, err)
-		}
-		for _, sk := range skipped {
-			li.SkippedRows++
-			if len(li.SkippedSample) < maxSkippedSample {
-				li.SkippedSample = append(li.SkippedSample, fmt.Sprintf("%s %s", season, sk.Error()))
+	if l.FdCode != nil {
+		for _, season := range seasons {
+			matches, skipped, err := s.source.Results(ctx, *l.FdCode, season)
+			if err != nil {
+				return li, fmt.Errorf("season %s: %w", season, err)
 			}
+			for _, sk := range skipped {
+				li.SkippedRows++
+				if len(li.SkippedSample) < maxSkippedSample {
+					li.SkippedSample = append(li.SkippedSample, fmt.Sprintf("%s %s", season, sk.Error()))
+				}
+			}
+			li.Rows += len(matches)
+			data = append(data, seasonRows{season, matches})
 		}
-		li.Rows += len(matches)
-		data = append(data, seasonRows{season, matches})
 	}
 
 	// A fixtures download failure doesn't stop the results: they're saved, and
@@ -263,7 +265,7 @@ func (s *ImportService) importLeague(ctx context.Context, l dbsqlc.League, opts 
 		}
 		for _, sd := range data {
 			for _, m := range sd.matches {
-				if m.Division != *l.FdCode {
+				if l.FdCode == nil || m.Division != *l.FdCode {
 					return fmt.Errorf("season %s line %d: division %q in a %s file", sd.season, m.Line, m.Division, *l.FdCode)
 				}
 				home, err := teams.resolve(ctx, m.HomeTeam)
@@ -298,13 +300,12 @@ func (s *ImportService) importLeague(ctx context.Context, l dbsqlc.League, opts 
 				}
 			}
 		}
-		li.NewTeams = teams.created
-
 		// After the results, so a game that has just finished is already saved
 		// as finished and the fixture can't overwrite it.
-		if err := s.saveFixtures(ctx, q, l.ID, teams, fixtures, li.Fixtures); err != nil {
+		if err := s.saveFixtures(ctx, q, l.ID, teams, fixtures, li.Fixtures, l.FdCode == nil); err != nil {
 			return err
 		}
+		li.NewTeams = teams.created
 
 		profiles, low, err := s.rebuildProfiles(ctx, q, l.ID)
 		li.Profiles, li.LowConfidence = profiles, low
@@ -336,11 +337,10 @@ func (s *ImportService) importLeague(ctx context.Context, l dbsqlc.League, opts 
 	return li, nil
 }
 
-// saveFixtures upserts upcoming and postponed fixtures. It never adds teams:
-// every club in a league has results, so a name that matches nothing is a
-// spelling the alias table doesn't know yet, and adding it would create a
-// duplicate club.
-func (s *ImportService) saveFixtures(ctx context.Context, q *dbsqlc.Queries, league string, teams *teamResolver, fixtures []footballdataorg.Fixture, fx *FixtureImport) error {
+// saveFixtures upserts upcoming and postponed fixtures. CSV-backed leagues
+// already know every club from results, so only API-only leagues create teams
+// from fixtures.
+func (s *ImportService) saveFixtures(ctx context.Context, q *dbsqlc.Queries, league string, teams *teamResolver, fixtures []footballdataorg.Fixture, fx *FixtureImport, createTeams bool) error {
 	if fx == nil { // results-only import
 		return nil
 	}
@@ -361,6 +361,23 @@ func (s *ImportService) saveFixtures(ctx context.Context, q *dbsqlc.Queries, lea
 		}
 		home, okHome := teams.find(f.Home.Name, f.Home.ShortName)
 		away, okAway := teams.find(f.Away.Name, f.Away.ShortName)
+		if createTeams {
+			var err error
+			if !okHome {
+				home, err = teams.resolve(ctx, f.Home.Name)
+				if err != nil {
+					return err
+				}
+				okHome = true
+			}
+			if !okAway {
+				away, err = teams.resolve(ctx, f.Away.Name)
+				if err != nil {
+					return err
+				}
+				okAway = true
+			}
+		}
 		if !okHome {
 			unmatched[f.Home.Name] = true
 		}

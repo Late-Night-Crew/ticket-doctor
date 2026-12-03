@@ -40,7 +40,7 @@ func TestMigrationsRoundTrip(t *testing.T) {
 		t.Fatalf("after migrating up, version = %d, want %d", v, latest)
 	}
 	var leagues int
-	if err := conn.QueryRowContext(ctx, `SELECT count(*) FROM leagues`).Scan(&leagues); err != nil || leagues != 3 {
-		t.Fatalf("leagues after re-migrating = %d, %v; want 3", leagues, err)
+	if err := conn.QueryRowContext(ctx, `SELECT count(*) FROM leagues`).Scan(&leagues); err != nil || leagues != 12 {
+		t.Fatalf("leagues after re-migrating = %d, %v; want 12", leagues, err)
 	}
 }

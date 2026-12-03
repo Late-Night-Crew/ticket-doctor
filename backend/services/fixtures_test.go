@@ -132,6 +132,31 @@ func TestFixturesImported(t *testing.T) {
 	}
 }
 
+func TestAPIOnlyLeagueImportsFixturesAndCreatesTeams(t *testing.T) {
+	pool := dbtest.New(t)
+	src := &fakeFixtures{fixtures: []footballdataorg.Fixture{
+		apiFixture(101, "Benfica", "Porto", "TIMED", sat),
+	}}
+	opts := ImportOptions{
+		Leagues: []string{"primeiraliga"}, Seasons: both.Seasons,
+		FixturesFrom: fixFrom, FixturesTo: fixTo,
+	}
+	sum, err := newImporter(pool, "missing-results-dir").WithFixtures(src).Run(context.Background(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(src.codes, []string{"PPL"}) {
+		t.Fatalf("fixture source called with %v, want Primeira Liga code", src.codes)
+	}
+	li := sum.Leagues[0]
+	if li.Rows != 0 || li.Inserted != 0 || li.Fixtures == nil || li.Fixtures.Inserted != 1 || len(li.NewTeams) != 2 {
+		t.Fatalf("API-only import = %+v, want fixture and both teams imported without CSV results", li)
+	}
+	if match, ok := getMatch(t, pool, "Benfica", "Porto"); !ok || match.status != "scheduled" {
+		t.Fatalf("Benfica v Porto = %+v (found %v), want a scheduled fixture", match, ok)
+	}
+}
+
 func TestFixturesRerunAndChanges(t *testing.T) {
 	pool := dbtest.New(t)
 	if _, err := importWithFixtures(t, pool, &fakeFixtures{fixtures: baseFixtures()}); err != nil {
