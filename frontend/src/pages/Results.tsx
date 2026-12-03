@@ -44,9 +44,9 @@ export default function Results() {
 
       <div className="d-grid gap-2 mb-4">
         <LeaguePicker
-          leagues={[{ id: ALL, name: c.allLeagues, country: '' }, ...(leagues.data ?? [])]}
-          value={league ?? ALL}
-          onChange={(id) => setFilter('league', id)}
+          leagues={leagues.data ?? []}
+          value={league ?? null}
+          onChange={(id) => setFilter('league', id ?? '')}
         />
         <div className="td-market-filter">
           <label htmlFor={marketId} className="form-label small fw-semibold mb-1">

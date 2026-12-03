@@ -76,6 +76,10 @@ func TestDataEndpoints(t *testing.T) {
 	if home := fixtures[0]["home"].(map[string]any); home["name"] != "Arsenal" || fixtures[0]["kickoff"] != "2026-11-27T15:00:00Z" {
 		t.Fatalf("fixture shape: %v", fixtures[0])
 	}
+	var allFixtures []map[string]any
+	if res := call(t, a, "GET", "/api/fixtures?when=today", "", &allFixtures); res.StatusCode != 200 || len(allFixtures) != 1 || allFixtures[0]["league_id"] != "epl" {
+		t.Fatalf("all fixtures: %d %v", res.StatusCode, allFixtures)
+	}
 
 	var analysis map[string]any
 	body := `{"ticket_id":"abcdef12-3456","origin":"manual","legs":[{"match_id":"` + match + `","market":"HOME_WIN","odds":null}]}`

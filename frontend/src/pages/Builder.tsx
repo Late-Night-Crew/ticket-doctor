@@ -26,10 +26,14 @@ export default function Builder() {
   const [slipOpen, setSlipOpen] = useState(false)
 
   const leagues = useLeagues()
-  const leagueId = params.get('league') ?? leagues.data?.[0]?.id ?? null
+  const leagueId = params.get('league')
   const whenParam = params.get('when') as FixtureWindow | null
   const when: FixtureWindow = whenParam && WINDOWS.includes(whenParam) ? whenParam : 'upcoming'
-  const fixtures = useFixtures(leagueId, when)
+  const fixtures = useFixtures(null, when)
+  const visibleFixtures = useMemo(
+    () => (leagueId ? fixtures.data?.filter((fixture) => fixture.league_id === leagueId) ?? [] : fixtures.data ?? []),
+    [fixtures.data, leagueId],
+  )
 
   const existing = useMemo(
     () => (editing ? ticket.legs.find((l) => l.fixture.id === editing.id) : undefined),
@@ -69,7 +73,17 @@ export default function Builder() {
           ) : (
             <>
               <div className="d-grid gap-2 mb-3">
-                <LeaguePicker leagues={leagues.data} value={leagueId} onChange={(id) => setParam('league', id)} />
+                <LeaguePicker
+                  leagues={leagues.data}
+                  fixtures={fixtures.data ?? []}
+                  value={leagueId}
+                  onChange={(id) => {
+                    const next = new URLSearchParams(params)
+                    if (id) next.set('league', id)
+                    else next.delete('league')
+                    setParams(next, { replace: true })
+                  }}
+                />
                 <WindowToggle value={when} onChange={(w) => setParam('when', w)} />
               </div>
 
@@ -83,10 +97,10 @@ export default function Builder() {
                 <PageSpinner />
               ) : fixtures.isError ? (
                 <LoadError onRetry={() => fixtures.refetch()} />
-              ) : fixtures.data.length === 0 ? (
+              ) : visibleFixtures.length === 0 ? (
                 <p className="td-surface p-3 text-body-secondary mb-0">{c.noFixtures}</p>
               ) : (
-                <FixtureList fixtures={fixtures.data} legs={ticket.legs} isFull={isFull} onSelect={setEditing} />
+                <FixtureList fixtures={visibleFixtures} legs={ticket.legs} isFull={isFull} onSelect={setEditing} />
               )}
             </>
           )}

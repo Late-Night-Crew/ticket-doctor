@@ -25,12 +25,33 @@ function renderBuilder() {
 }
 
 describe('Ticket builder (FR-3)', () => {
-  it('lists fixtures for the first league', async () => {
+  it('shows all fixtures by default', async () => {
     renderBuilder()
-    expect(await screen.findByRole('button', { name: 'Premier League', pressed: true })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'All leagues', pressed: true })).toBeInTheDocument()
     for (const f of epl) {
       expect(await fixtureButton(matchRow(f.home.name, f.away.name))).toBeInTheDocument()
     }
+  })
+
+  it('searches the full league list and filters fixtures after selection', async () => {
+    const user = userEvent.setup()
+    renderBuilder()
+    await screen.findByRole('button', { name: 'All leagues', pressed: true })
+    await user.click(screen.getByRole('button', { name: 'More leagues (9)' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Choose league' })
+    expect(within(dialog).getByRole('button', { name: /All leagues\s*\d+ matches/ })).toBeInTheDocument()
+    await user.type(within(dialog).getByRole('searchbox', { name: 'Search leagues' }), 'Primeira')
+    const leagueOption = within(dialog).getByRole('button', { name: /Primeira Liga/ })
+    expect(leagueOption).toHaveTextContent(/\d+ matches/)
+    await user.click(leagueOption)
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Primeira Liga', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'More leagues (8)' })).toBeInTheDocument()
+    const fixture = FIXTURES.find((item) => item.league_id === 'primeiraliga')!
+    expect(await fixtureButton(matchRow(fixture.home.name, fixture.away.name))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: matchRow(first.home.name, first.away.name) })).not.toBeInTheDocument()
   })
 
   it('adds a leg with a market and odds', async () => {

@@ -27,8 +27,7 @@ export function useLeagues() {
 export function useFixtures(leagueId: string | null, when: FixtureWindow = 'upcoming') {
   return useQuery({
     queryKey: ['fixtures', leagueId, when],
-    queryFn: () => api<Fixture[]>(`/leagues/${leagueId}/fixtures?when=${when}`),
-    enabled: !!leagueId,
+    queryFn: () => api<Fixture[]>(leagueId ? `/leagues/${leagueId}/fixtures?when=${when}` : `/fixtures?when=${when}`),
     staleTime: HOUR,
   })
 }

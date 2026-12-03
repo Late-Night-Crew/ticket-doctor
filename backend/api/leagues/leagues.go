@@ -14,6 +14,7 @@ func New(fixtures *services.FixtureService) *Handler { return &Handler{fixtures:
 
 func (h *Handler) Register(r fiber.Router) {
 	r.Get("/leagues", h.list)
+	r.Get("/fixtures", h.listAllFixtures)
 	r.Get("/leagues/:id/fixtures", h.listFixtures)
 }
 
@@ -28,11 +29,19 @@ func (h *Handler) list(c fiber.Ctx) error {
 // listFixtures lists a league's games: ?when=today|weekend|upcoming (default
 // upcoming), with "today" and "this weekend" in Central Africa Time.
 func (h *Handler) listFixtures(c fiber.Ctx) error {
+	return h.fixturesFor(c, c.Params("id"))
+}
+
+func (h *Handler) listAllFixtures(c fiber.Ctx) error {
+	return h.fixturesFor(c, "")
+}
+
+func (h *Handler) fixturesFor(c fiber.Ctx, leagueID string) error {
 	when, err := services.ParseWindow(c.Query("when"))
 	if err != nil {
 		return apierr.From(err)
 	}
-	fixtures, err := h.fixtures.Fixtures(c.Context(), c.Params("id"), when)
+	fixtures, err := h.fixtures.Fixtures(c.Context(), leagueID, when)
 	if err != nil {
 		return apierr.From(err)
 	}

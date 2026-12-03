@@ -42,6 +42,12 @@ export const handlers = [
     return HttpResponse.json(LEAGUES)
   }),
 
+  http.get(`${API}/fixtures`, async ({ request }) => {
+    await delay(LATENCY)
+    const when = (new URL(request.url).searchParams.get('when') ?? 'upcoming') as 'today' | 'weekend' | 'upcoming'
+    return HttpResponse.json(fixturesIn(when))
+  }),
+
   http.get(`${API}/leagues/:id/fixtures`, async ({ params, request }) => {
     await delay(LATENCY)
     const when = (new URL(request.url).searchParams.get('when') ?? 'upcoming') as 'today' | 'weekend' | 'upcoming'

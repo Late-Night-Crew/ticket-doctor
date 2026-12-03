@@ -1,11 +1,19 @@
-// League pills: one row, scrolls sideways on narrow phones.
+// Keep quick picks to one row; the searchable modal holds the full catalog.
+.td-league-filter {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
 .td-pills {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  margin-inline: -1rem;
-  padding-inline: 1rem;
 
   &::-webkit-scrollbar {
     display: none;
@@ -27,6 +35,67 @@
     background: var(--td-brand);
     border-color: var(--td-brand);
     color: var(--td-surface);
+  }
+}
+
+.td-pill--more {
+  border-style: dashed;
+  background: var(--td-surface-2);
+  color: var(--td-brand);
+}
+
+.td-league-modal {
+  .modal-content {
+    overflow: hidden;
+    border: 1px solid var(--td-line);
+    background: var(--td-surface);
+    color: var(--td-ink);
+  }
+
+  .modal-header {
+    border-bottom-color: var(--td-line);
+  }
+
+  .modal-body {
+    display: grid;
+    gap: 0.75rem;
+  }
+}
+
+.td-league-options {
+  display: grid;
+  gap: 0.4rem;
+  max-height: min(55vh, 30rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.td-league-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--td-line);
+  border-radius: var(--bs-border-radius);
+  background: var(--td-surface);
+  color: var(--td-ink);
+  text-align: left;
+
+  &:hover {
+    background: var(--td-surface-2);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--td-brand);
+    background: var(--td-brand-soft);
+  }
+
+  &__count {
+    flex: none;
+    color: var(--td-muted);
+    font-size: 0.8rem;
   }
 }
 

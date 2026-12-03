@@ -154,6 +154,9 @@ describe('How far will it get? (cash-out view)', () => {
     renderAnalysis()
 
     const card = await screen.findByRole('region', { name: 'How far will it get?' })
+    expect(card.querySelector('details')).not.toHaveAttribute('open')
+    await user.click(within(card).getByRole('heading', { name: 'How far will it get?' }))
+    expect(card.querySelector('details')).toHaveAttribute('open')
     const rows = within(card).getAllByRole('listitem')
     expect(rows).toHaveLength(3)
     // Kick-off order, earliest first.
