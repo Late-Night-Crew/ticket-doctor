@@ -217,7 +217,7 @@ func TestImportRejectsBadOptions(t *testing.T) {
 	for name, opts := range map[string]ImportOptions{
 		"no seasons":     {Leagues: []string{"epl"}},
 		"bad season":     {Seasons: []string{"2026"}},
-		"unknown league": {Leagues: []string{"seriea"}, Seasons: []string{"2627"}},
+		"unknown league": {Leagues: []string{"not-a-league"}, Seasons: []string{"2627"}},
 	} {
 		if _, err := imp.Run(context.Background(), opts); err == nil {
 			t.Errorf("%s: expected an error", name)

@@ -1,0 +1,8 @@
+# Generated media stays out of git: run capture-screens.mjs, gallery.py,
+# render.mjs and video/record.mjs to rebuild it (see the comments in each).
+screens/
+producthunt/
+slide-*.html
+thumbnail.html
+video/*.mp4
+video/frames/

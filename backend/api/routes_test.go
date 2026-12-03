@@ -64,7 +64,7 @@ func TestDataEndpoints(t *testing.T) {
 	a, match := newDataAPI(t)
 
 	var leagues []services.League
-	if res := call(t, a, "GET", "/api/leagues", "", &leagues); res.StatusCode != 200 || len(leagues) != 3 {
+	if res := call(t, a, "GET", "/api/leagues", "", &leagues); res.StatusCode != 200 || len(leagues) != 12 {
 		t.Fatalf("leagues: %d %v", res.StatusCode, leagues)
 	}
 
@@ -105,7 +105,7 @@ func TestDataEndpointErrorsAreProblemDetails(t *testing.T) {
 		status             int
 		detail             string
 	}{
-		{"GET", "/api/leagues/seriea/fixtures", "", 404, `No league called "seriea".`},
+		{"GET", "/api/leagues/not-a-league/fixtures", "", 404, `No league called "not-a-league".`},
 		{"GET", "/api/leagues/epl/fixtures?when=tomorrow", "", 422, "when must be"},
 		{"POST", "/api/tickets/analyse", `{"ticket_id":`, 400, "isn't valid JSON"},
 		{"POST", "/api/tickets/analyse", `{"ticket_id":"abcdef12-3456","origin":"manual","legs":[{"match_id":"` + match + `","market":"DC_12"}]}`, 422, `Unknown market "DC_12".`},

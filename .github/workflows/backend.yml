@@ -134,8 +134,8 @@ jobs:
               echo "$leagues"
               kill -TERM "$pid"
               wait "$pid"
-              # The three MVP leagues come from migration 01.
-              [ "$(echo "$leagues" | grep -o '"id"' | wc -l)" -eq 3 ] || { echo "expected 3 leagues"; exit 1; }
+              # The 12 free-tier competitions come from migrations 01 and 12.
+              [ "$(echo "$leagues" | grep -o '"id"' | wc -l)" -eq 12 ] || { echo "expected 12 leagues"; exit 1; }
               exit 0
             fi
             sleep 0.5
