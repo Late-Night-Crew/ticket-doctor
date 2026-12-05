@@ -553,6 +553,11 @@ func newTeamResolver(ctx context.Context, q *dbsqlc.Queries, league string) (*te
 	r := &teamResolver{q: q, league: league, byKey: map[string]int64{}}
 	for _, t := range teams {
 		r.byKey[t.NameKey] = t.ID
+		// Re-index existing fixture-source names with current aliases. The
+		// stored name_key may predate aliases added for a results source.
+		if key := teamnames.Key(t.Name); key != "" {
+			r.byKey[key] = t.ID
+		}
 		for _, alias := range t.Aliases {
 			r.byKey[alias] = t.ID
 		}

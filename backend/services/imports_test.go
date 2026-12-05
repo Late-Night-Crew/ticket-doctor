@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"ticketdoctor/database/dbsqlc"
 	"ticketdoctor/db/dbtest"
 	"ticketdoctor/engine"
 )
@@ -221,6 +222,38 @@ func TestImportRejectsBadOptions(t *testing.T) {
 	} {
 		if _, err := imp.Run(context.Background(), opts); err == nil {
 			t.Errorf("%s: expected an error", name)
+		}
+	}
+}
+
+func TestResultsResolveExistingFixtureNamesAfterAliasUpdate(t *testing.T) {
+	pool := dbtest.New(t)
+	ctx := context.Background()
+
+	for _, tt := range []struct {
+		league, fixtureName, resultName, oldKey string
+	}{
+		{"championship", "Birmingham City FC", "Birmingham", "birmingham city"},
+		{"primeiraliga", "Sport Lisboa e Benfica", "Benfica", "sport lisboa e benfica"},
+		{"eredivisie", "FC Twente '65", "Twente", "twente 65"},
+		{"ligue1", "Lille OSC", "Lille", "lille osc"},
+		{"seriea", "FC Internazionale Milano", "Inter", "internazionale milano"},
+	} {
+		var id int64
+		if err := pool.QueryRow(ctx, `INSERT INTO teams (league_id, name, name_key)
+			VALUES ($1, $2, $3) RETURNING id`, tt.league, tt.fixtureName, tt.oldKey).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		resolver, err := newTeamResolver(ctx, dbsqlc.New(pool), tt.league)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := resolver.resolve(ctx, tt.resultName)
+		if err != nil {
+			t.Fatalf("resolve %s: %v", tt.resultName, err)
+		}
+		if got != id {
+			t.Errorf("%s resolved to team %d, want existing fixture team %d", tt.resultName, got, id)
 		}
 	}
 }
