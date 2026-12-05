@@ -51,14 +51,14 @@ export default function SavedTicket() {
       </PageHeader>
 
       <div className="row g-4">
-        <div className="col-12 col-lg-5 order-lg-2">
+        <div className="col-12 col-xl-5 order-xl-2">
           <div className="td-sticky d-grid gap-3">
             <TicketOutcomes summary={t.summary} legs={t.legs ?? []} checkedAt={t.results_checked_at} />
             <Pairs pairs={t.summary.pairs} anySuggestions={(t.legs ?? []).some((l) => l.suggestions.length > 0)} />
             <Manage ticket={t} />
           </div>
         </div>
-        <div className="col-12 col-lg-7 order-lg-1">
+        <div className="col-12 col-xl-7 order-xl-1">
           <h2 className="visually-hidden">Games</h2>
           <div className="d-grid gap-3">
             {(t.legs ?? []).map((l) => (

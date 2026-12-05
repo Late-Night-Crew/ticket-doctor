@@ -195,15 +195,22 @@
 
 .td-saved-outcomes {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.5rem 1rem;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
 
   dt {
     font-weight: 600;
+
+    &:not(:first-child) {
+      margin-top: 0.35rem;
+    }
   }
   dd {
     margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+
     .td-outcome {
       margin-top: 0;
     }
