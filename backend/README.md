@@ -13,7 +13,7 @@ cd backend
 psql -U postgres -h localhost -c "CREATE DATABASE ticketdoctor"   # once
 cp config.example.yaml config.yaml                                  # once; fill in the password
 task migrate      # apply migrations
-task import       # results for 3 leagues, fixtures for all 12 free-tier competitions (with API key)
+task import       # results for 8 leagues, fixtures for all 12 free-tier competitions (with API key)
 task dev          # API on http://127.0.0.1:8080, try /api/leagues
 task check        # everything CI runs
 ```
@@ -57,6 +57,8 @@ Fixtures need a free football-data.org API key in `football_data_org.token` (you
 `ticketdoctor scores` is the quick match-day check (addendum A10). It saves football-data.org's full-time scores for games that kicked off between 36 hours and 100 minutes ago with no result yet, rebuilds those leagues' profiles and settles saved tickets. With nothing to check it makes no request. GitHub Actions runs it every 15 minutes on match days (`scores.yml`). The results file still wins when it arrives, and the import lists any score it corrected.
 
 `task import -- --league epl --season 2627` imports one league or season; `--from-dir` reads CSVs from disk instead of downloading; `--no-fixtures` skips fixtures. Re-running is safe: unchanged matches are left alone, and every run is recorded in `import_runs`.
+
+Historical results and team form are imported for the Premier League, Championship, La Liga, Bundesliga, Primeira Liga, Eredivisie, Ligue 1 and Serie A. The other fixture-listed competitions do not have season-by-season files in the current results source, so form may be unavailable for them.
 
 ### Database tests
 

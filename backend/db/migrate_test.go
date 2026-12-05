@@ -43,4 +43,17 @@ func TestMigrationsRoundTrip(t *testing.T) {
 	if err := conn.QueryRowContext(ctx, `SELECT count(*) FROM leagues`).Scan(&leagues); err != nil || leagues != 12 {
 		t.Fatalf("leagues after re-migrating = %d, %v; want 12", leagues, err)
 	}
+	wantCodes := map[string]string{
+		"championship": "E1",
+		"primeiraliga": "P1",
+		"eredivisie":   "N1",
+		"ligue1":       "F1",
+		"seriea":       "I1",
+	}
+	for league, want := range wantCodes {
+		var got string
+		if err := conn.QueryRowContext(ctx, `SELECT fd_code FROM leagues WHERE id = $1`, league).Scan(&got); err != nil || got != want {
+			t.Errorf("%s results code = %q, %v; want %q", league, got, err, want)
+		}
+	}
 }
