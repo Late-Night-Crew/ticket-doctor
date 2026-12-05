@@ -713,6 +713,38 @@ func (q *Queries) ListAdminMatches(ctx context.Context, arg ListAdminMatchesPara
 	return items, nil
 }
 
+const listAllTeams = `-- name: ListAllTeams :many
+SELECT id, league_id, name, name_key, aliases, form, created_at FROM teams ORDER BY league_id, name
+`
+
+func (q *Queries) ListAllTeams(ctx context.Context) ([]Team, error) {
+	rows, err := q.db.Query(ctx, listAllTeams)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Team{}
+	for rows.Next() {
+		var i Team
+		if err := rows.Scan(
+			&i.ID,
+			&i.LeagueID,
+			&i.Name,
+			&i.NameKey,
+			&i.Aliases,
+			&i.Form,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAwaitingScoreLeagues = `-- name: ListAwaitingScoreLeagues :many
 SELECT l.id, l.fdo_code::text AS fdo_code, min(m.kickoff)::timestamptz AS earliest
 FROM matches m JOIN leagues l ON l.id = m.league_id
@@ -830,6 +862,50 @@ func (q *Queries) ListFinishedMatchesByLeague(ctx context.Context, leagueID stri
 		if err := rows.Scan(
 			&i.HomeTeamID,
 			&i.AwayTeamID,
+			&i.Kickoff,
+			&i.HomeGoals,
+			&i.AwayGoals,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFinishedMatchesWithTeams = `-- name: ListFinishedMatchesWithTeams :many
+SELECT h.name AS home_name, a.name AS away_name, m.kickoff, m.home_goals, m.away_goals
+FROM matches m
+JOIN teams h ON h.id = m.home_team_id
+JOIN teams a ON a.id = m.away_team_id
+WHERE m.status = 'finished' AND m.home_goals IS NOT NULL AND m.away_goals IS NOT NULL
+ORDER BY m.kickoff DESC
+`
+
+type ListFinishedMatchesWithTeamsRow struct {
+	HomeName  string
+	AwayName  string
+	Kickoff   time.Time
+	HomeGoals *int16
+	AwayGoals *int16
+}
+
+// Finished matches with names, across every competition, for overall team form.
+func (q *Queries) ListFinishedMatchesWithTeams(ctx context.Context) ([]ListFinishedMatchesWithTeamsRow, error) {
+	rows, err := q.db.Query(ctx, listFinishedMatchesWithTeams)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListFinishedMatchesWithTeamsRow{}
+	for rows.Next() {
+		var i ListFinishedMatchesWithTeamsRow
+		if err := rows.Scan(
+			&i.HomeName,
+			&i.AwayName,
 			&i.Kickoff,
 			&i.HomeGoals,
 			&i.AwayGoals,

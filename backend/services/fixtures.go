@@ -74,7 +74,8 @@ type League struct {
 	Country string `json:"country"`
 }
 
-// Team is one side of a fixture, with its last-5 form, oldest first (FR-2.4).
+// Team is one side of a fixture, with its last-5 form across competitions,
+// oldest first (FR-2.4).
 type Team struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`

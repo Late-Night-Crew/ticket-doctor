@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -254,6 +255,55 @@ func TestResultsResolveExistingFixtureNamesAfterAliasUpdate(t *testing.T) {
 		}
 		if got != id {
 			t.Errorf("%s resolved to team %d, want existing fixture team %d", tt.resultName, got, id)
+		}
+	}
+}
+
+func TestOverallFormCombinesDomesticAndEuropeanResults(t *testing.T) {
+	pool := dbtest.New(t)
+	ctx := context.Background()
+	q := dbsqlc.New(pool)
+
+	insertTeam := func(league, name string) int64 {
+		t.Helper()
+		team, err := q.InsertTeam(ctx, dbsqlc.InsertTeamParams{
+			LeagueID: league, Name: name, NameKey: name,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return team.ID
+	}
+	portugalPorto := insertTeam("primeiraliga", "Porto")
+	uclPorto := insertTeam("ucl", "FC Porto")
+	benfica := insertTeam("primeiraliga", "Benfica")
+	viking := insertTeam("ucl", "Viking FK")
+
+	addResult := func(league, season string, date time.Time, home, away int64, hg, ag int16) {
+		t.Helper()
+		_, err := q.UpsertMatch(ctx, dbsqlc.UpsertMatchParams{
+			LeagueID: league, Season: season, Kickoff: date,
+			HomeTeamID: home, AwayTeamID: away, Status: "finished",
+			HomeGoals: &hg, AwayGoals: &ag, Source: "test",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	addResult("primeiraliga", "2627", time.Date(2026, 10, 1, 18, 0, 0, 0, time.UTC), portugalPorto, benfica, 1, 0)
+	addResult("ucl", "2627", time.Date(2026, 10, 10, 18, 0, 0, 0, time.UTC), viking, uclPorto, 2, 0)
+	addResult("primeiraliga", "2627", time.Date(2026, 10, 20, 18, 0, 0, 0, time.UTC), benfica, portugalPorto, 0, 0)
+
+	if err := rebuildOverallForms(ctx, q); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int64{portugalPorto, uclPorto} {
+		var form string
+		if err := pool.QueryRow(ctx, `SELECT form FROM teams WHERE id = $1`, id).Scan(&form); err != nil {
+			t.Fatal(err)
+		}
+		if form != "W-L-D" {
+			t.Errorf("team %d form = %q, want combined domestic/UCL form W-L-D", id, form)
 		}
 	}
 }

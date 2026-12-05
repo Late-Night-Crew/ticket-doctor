@@ -14,6 +14,9 @@ SELECT * FROM leagues WHERE id = $1;
 -- name: ListTeamsByLeague :many
 SELECT * FROM teams WHERE league_id = $1 ORDER BY name;
 
+-- name: ListAllTeams :many
+SELECT * FROM teams ORDER BY league_id, name;
+
 -- name: InsertTeam :one
 INSERT INTO teams (league_id, name, name_key)
 VALUES ($1, $2, $3)
@@ -103,6 +106,15 @@ SELECT home_team_id, away_team_id, kickoff, home_goals, away_goals
 FROM matches
 WHERE league_id = $1 AND status = 'finished'
 ORDER BY kickoff DESC;
+
+-- name: ListFinishedMatchesWithTeams :many
+-- Finished matches with names, across every competition, for overall team form.
+SELECT h.name AS home_name, a.name AS away_name, m.kickoff, m.home_goals, m.away_goals
+FROM matches m
+JOIN teams h ON h.id = m.home_team_id
+JOIN teams a ON a.id = m.away_team_id
+WHERE m.status = 'finished' AND m.home_goals IS NOT NULL AND m.away_goals IS NOT NULL
+ORDER BY m.kickoff DESC;
 
 -- name: CountMatchesByLeague :many
 SELECT league_id, season, status, count(*) AS matches

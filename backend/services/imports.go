@@ -476,7 +476,6 @@ func (s *ImportService) rebuildProfiles(ctx context.Context, q *dbsqlc.Queries, 
 	}
 	home := map[int64][]engine.Result{}
 	away := map[int64][]engine.Result{}
-	all := map[int64][]engine.Result{}
 	var leagueHome, leagueAway []engine.Result
 	for _, r := range rows {
 		hg, ag := int(*r.HomeGoals), int(*r.AwayGoals)
@@ -484,8 +483,6 @@ func (s *ImportService) rebuildProfiles(ctx context.Context, q *dbsqlc.Queries, 
 		a := engine.Result{Date: r.Kickoff, GoalsFor: ag, GoalsAgainst: hg}
 		home[r.HomeTeamID] = append(home[r.HomeTeamID], h)
 		away[r.AwayTeamID] = append(away[r.AwayTeamID], a)
-		all[r.HomeTeamID] = append(all[r.HomeTeamID], h)
-		all[r.AwayTeamID] = append(all[r.AwayTeamID], a)
 		leagueHome = append(leagueHome, h)
 		leagueAway = append(leagueAway, a)
 	}
@@ -528,12 +525,42 @@ func (s *ImportService) rebuildProfiles(ctx context.Context, q *dbsqlc.Queries, 
 		if isLow {
 			low = append(low, t.Name)
 		}
-		if err := q.UpdateTeamForm(ctx, dbsqlc.UpdateTeamFormParams{ID: t.ID, Form: engine.Form(all[t.ID])}); err != nil {
-			return count, low, err
-		}
 	}
 	sort.Strings(low)
+	if err := rebuildOverallForms(ctx, q); err != nil {
+		return count, low, err
+	}
 	return count, low, nil
+}
+
+func rebuildOverallForms(ctx context.Context, q *dbsqlc.Queries) error {
+	rows, err := q.ListFinishedMatchesWithTeams(ctx)
+	if err != nil {
+		return err
+	}
+	results := make(map[string][]engine.Result)
+	for _, r := range rows {
+		homeKey, awayKey := teamnames.Key(r.HomeName), teamnames.Key(r.AwayName)
+		results[homeKey] = append(results[homeKey], engine.Result{
+			Date: r.Kickoff, GoalsFor: int(*r.HomeGoals), GoalsAgainst: int(*r.AwayGoals),
+		})
+		results[awayKey] = append(results[awayKey], engine.Result{
+			Date: r.Kickoff, GoalsFor: int(*r.AwayGoals), GoalsAgainst: int(*r.HomeGoals),
+		})
+	}
+
+	teams, err := q.ListAllTeams(ctx)
+	if err != nil {
+		return err
+	}
+	for _, t := range teams {
+		if err := q.UpdateTeamForm(ctx, dbsqlc.UpdateTeamFormParams{
+			ID: t.ID, Form: engine.Form(results[teamnames.Key(t.Name)]),
+		}); err != nil {
+			return fmt.Errorf("update overall form for %s: %w", t.Name, err)
+		}
+	}
+	return nil
 }
 
 // teamResolver finds a club by normalised name or alias, creating it the first
