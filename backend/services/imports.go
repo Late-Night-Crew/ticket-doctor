@@ -157,14 +157,27 @@ func (s *ImportService) Run(ctx context.Context, opts ImportOptions) (*ImportSum
 	summary := &ImportSummary{RunID: runID}
 
 	var failed []string
+	imported := false
 	for _, l := range leagues {
 		li, err := s.importLeague(ctx, l, opts)
 		if err != nil {
 			li.Error = err.Error()
 			failed = append(failed, l.ID)
 			s.logger.Error("league import failed", loggedmodule.Attr(loggedmodule.Import), "league", l.ID, "error", err)
+		} else {
+			imported = true
 		}
 		summary.Leagues = append(summary.Leagues, li)
+	}
+
+	if imported {
+		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			return rebuildOverallForms(ctx, s.q.WithTx(tx))
+		})
+		if err != nil {
+			failed = append(failed, "overall-form")
+			s.logger.Error("overall form rebuild failed", loggedmodule.Attr(loggedmodule.Import), "error", err)
+		}
 	}
 
 	status, errText := "succeeded", (*string)(nil)
@@ -527,9 +540,6 @@ func (s *ImportService) rebuildProfiles(ctx context.Context, q *dbsqlc.Queries, 
 		}
 	}
 	sort.Strings(low)
-	if err := rebuildOverallForms(ctx, q); err != nil {
-		return count, low, err
-	}
 	return count, low, nil
 }
 
