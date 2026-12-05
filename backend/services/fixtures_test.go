@@ -138,15 +138,15 @@ func TestAPIOnlyLeagueImportsFixturesAndCreatesTeams(t *testing.T) {
 		apiFixture(101, "Benfica", "Porto", "TIMED", sat),
 	}}
 	opts := ImportOptions{
-		Leagues: []string{"primeiraliga"}, Seasons: both.Seasons,
+		Leagues: []string{"ucl"}, Seasons: both.Seasons,
 		FixturesFrom: fixFrom, FixturesTo: fixTo,
 	}
 	sum, err := newImporter(pool, "missing-results-dir").WithFixtures(src).Run(context.Background(), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(src.codes, []string{"PPL"}) {
-		t.Fatalf("fixture source called with %v, want Primeira Liga code", src.codes)
+	if !slices.Equal(src.codes, []string{"CL"}) {
+		t.Fatalf("fixture source called with %v, want Champions League code", src.codes)
 	}
 	li := sum.Leagues[0]
 	if li.Rows != 0 || li.Inserted != 0 || li.Fixtures == nil || li.Fixtures.Inserted != 1 || len(li.NewTeams) != 2 {
