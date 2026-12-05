@@ -32,7 +32,7 @@ jobs:
   import:
     name: Import results and fixtures
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Find the released image
         id: release

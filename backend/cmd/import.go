@@ -41,7 +41,7 @@ This is the daily job (run by GitHub Actions, not by the server).`,
   ticketdoctor import --no-fixtures                # results only
   ticketdoctor import --from-dir ./downloads     # reads ./downloads/<season>/<division>.csv`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		ctx, cancel := context.WithTimeout(cmd.Context(), 10*time.Minute)
+		ctx, cancel := context.WithTimeout(cmd.Context(), 15*time.Minute)
 		defer cancel()
 
 		seasons := importFlags.seasons
