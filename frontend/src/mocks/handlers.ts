@@ -8,7 +8,7 @@ import type {
   WizardResponse,
 } from '../api/types'
 import { RULES } from '../config/rules'
-import { adminHandlers } from './admin'
+import { adminHandlers, mockFeatureEnabled } from './admin'
 import { recordAnalysis, savedHandlers } from './saved'
 import { fixtureById, fixturesIn, LEAGUES, profilesFor, seeded } from './data'
 import {
@@ -37,6 +37,11 @@ let legSeq = 0
 export const handlers = [
   ...adminHandlers,
   ...savedHandlers,
+  http.get(`${API}/features`, () => HttpResponse.json({ community_tickets: mockFeatureEnabled('community_tickets') })),
+  http.get(`${API}/community`, () => {
+    if (!mockFeatureEnabled('community_tickets')) return problem(404, 'Community tickets are not available.')
+    return HttpResponse.json({ total_shared: 0, has_more: false, next_offset: 0, won: 0, lost: 0, pending: 0, tickets: [] })
+  }),
   http.get(`${API}/leagues`, async () => {
     await delay(LATENCY)
     return HttpResponse.json(LEAGUES)

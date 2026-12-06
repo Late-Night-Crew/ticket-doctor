@@ -28,12 +28,13 @@ type Handler struct {
 	auth        *services.AuthService
 	admin       *services.AdminService
 	calibration *services.CalibrationService
+	features    *services.FeatureService
 	// secure marks the cookie HTTPS-only (always, except local development).
 	secure bool
 }
 
-func New(auth *services.AuthService, admin *services.AdminService, calibration *services.CalibrationService, secure bool) *Handler {
-	return &Handler{auth: auth, admin: admin, calibration: calibration, secure: secure}
+func New(auth *services.AuthService, admin *services.AdminService, calibration *services.CalibrationService, features *services.FeatureService, secure bool) *Handler {
+	return &Handler{auth: auth, admin: admin, calibration: calibration, features: features, secure: secure}
 }
 
 // Register adds the admin routes under r (which is /api).
@@ -65,6 +66,8 @@ func (h *Handler) Register(r fiber.Router) {
 	signedIn.Put("/matches/:id/result", h.enterResult)
 	signedIn.Get("/thresholds", h.thresholds)
 	signedIn.Get("/calibration", h.calibrationReport)
+	signedIn.Get("/features", h.featuresList)
+	signedIn.Put("/features/:key", h.setFeature)
 }
 
 // Disabled answers every admin route when no session secret is configured in
@@ -202,6 +205,32 @@ func (h *Handler) enterResult(c fiber.Ctx) error {
 }
 
 func (h *Handler) thresholds(c fiber.Ctx) error { return c.JSON(h.admin.Thresholds()) }
+
+func (h *Handler) featuresList(c fiber.Ctx) error {
+	flags, err := h.features.List(c.Context())
+	if err != nil {
+		return apierr.From(err)
+	}
+	return c.JSON(flags)
+}
+
+type featureRequest struct {
+	Enabled *bool `json:"enabled"`
+}
+
+func (h *Handler) setFeature(c fiber.Ctx) error {
+	var req featureRequest
+	if err := apierr.DecodeJSON(c, &req); err != nil {
+		return err
+	}
+	if req.Enabled == nil {
+		return fiber.NewError(fiber.StatusUnprocessableEntity, "Give enabled as true or false.")
+	}
+	if err := h.features.Set(c.Context(), c.Params("key"), *req.Enabled); err != nil {
+		return apierr.From(err)
+	}
+	return c.SendStatus(fiber.StatusNoContent)
+}
 
 func (h *Handler) setupStatus(c fiber.Ctx) error {
 	open, err := h.auth.SetupOpen(c.Context())

@@ -240,6 +240,34 @@ func TestAdminResultEntry(t *testing.T) {
 	}
 }
 
+func TestAdminFeatureFlags(t *testing.T) {
+	a, _, _ := newAdminAPI(t)
+	var p problem
+	if res := call(t, a, "GET", "/api/admin/features", "", &p); res.StatusCode != 401 {
+		t.Fatalf("feature flags without admin session: %d", res.StatusCode)
+	}
+	cookie, _ := signIn(t, a, "joseph", testPassword)
+
+	var flags []services.FeatureFlag
+	if res := authed(t, a, cookie, "GET", "/api/admin/features", "", &flags); res.StatusCode != 200 ||
+		len(flags) != 1 || flags[0].Key != services.CommunityTickets || flags[0].Enabled {
+		t.Fatalf("feature flags: %d %+v", res.StatusCode, flags)
+	}
+	if res := authed(t, a, cookie, "PUT", "/api/admin/features/community_tickets", `{"enabled":true}`, nil); res.StatusCode != 204 {
+		t.Fatalf("enable community tickets: %d", res.StatusCode)
+	}
+	var public map[string]bool
+	if res := call(t, a, "GET", "/api/features", "", &public); res.StatusCode != 200 || !public["community_tickets"] {
+		t.Fatalf("public feature flags: %d %+v", res.StatusCode, public)
+	}
+	if res := authed(t, a, cookie, "PUT", "/api/admin/features/community_tickets", `{}`, &p); res.StatusCode != 422 {
+		t.Fatalf("missing enabled value: %d", res.StatusCode)
+	}
+	if res := authed(t, a, cookie, "PUT", "/api/admin/features/unknown", `{"enabled":true}`, &p); res.StatusCode != 404 {
+		t.Fatalf("unknown feature flag: %d", res.StatusCode)
+	}
+}
+
 func TestAdminOffWithoutSecretInProduction(t *testing.T) {
 	pool := dbtest.New(t)
 	cfg := config.Defaults()

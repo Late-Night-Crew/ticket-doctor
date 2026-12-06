@@ -79,6 +79,19 @@ describe('Admin area (B6)', () => {
     expect(screen.getByRole('navigation', { name: 'Admin' })).toBeInTheDocument()
   })
 
+  it('enables community tickets from the feature flags page', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/features')
+    await signIn(user)
+
+    expect(await screen.findByRole('heading', { name: 'Feature flags' })).toBeInTheDocument()
+    const toggle = screen.getByRole('switch', { name: 'Enable Anonymous community tickets' })
+    expect(toggle).not.toBeChecked()
+    await user.click(toggle)
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Enable Anonymous community tickets' })).toBeChecked())
+    expect(await screen.findByRole('status')).toHaveTextContent('Feature flag updated.')
+  })
+
   it('enters a result, which moves the game to recent results', async () => {
     const user = userEvent.setup()
     renderAt('/admin/results')

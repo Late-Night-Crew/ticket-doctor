@@ -1,5 +1,6 @@
 import { Footer } from './Footer'
 import { render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { TicketProvider } from '../state/TicketContext'
 import { AppLayout } from './AppLayout'
@@ -53,18 +54,29 @@ describe('Footer (RG-4)', () => {
 })
 
 describe('Bottom navigation (phones)', () => {
-  it('shows short labels but announces the full ones, each short label inside its full name', () => {
+  it('shows community only when enabled and announces full names', () => {
+    const client = new QueryClient()
+    client.setQueryData(['features'], { community_tickets: true })
     render(
-      <MemoryRouter>
-        <TicketProvider>
-          <AppLayout />
-        </TicketProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <TicketProvider>
+            <AppLayout />
+          </TicketProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     )
     const nav = screen.getAllByRole('navigation', { name: 'Main' }).find((n) => n.classList.contains('td-bottomnav'))!
     const links = within(nav).getAllByRole('link')
-    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Check', 'Build', 'Record', 'Tickets'])
-    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual(['Home', 'Check a ticket', 'Build for me', 'Track record', 'My tickets'])
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Check', 'Build', 'Record', 'Tickets', 'Community'])
+    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
+      'Home',
+      'Check a ticket',
+      'Build for me',
+      'Track record',
+      'My tickets',
+      'Community',
+    ])
     for (const l of links) expect(l.getAttribute('aria-label')!.toLowerCase()).toContain(l.textContent!.toLowerCase())
   })
 })

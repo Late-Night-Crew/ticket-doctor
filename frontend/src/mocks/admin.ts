@@ -4,7 +4,7 @@
  * the session in an HttpOnly cookie; here it's a flag in memory.
  */
 import { delay, http, HttpResponse } from 'msw'
-import type { Admin, AdminAccount, AdminMatch, Calibration, Dashboard, Threshold } from '../api/admin'
+import type { Admin, AdminAccount, AdminMatch, Calibration, Dashboard, FeatureFlag, Threshold } from '../api/admin'
 import { RULES } from '../config/rules'
 
 const API = '*/api/admin'
@@ -35,6 +35,21 @@ const seedAccounts = (): AdminAccount[] => [
   { id: '2', username: 'grace', role: 'admin', last_login_at: hoursAgo(30), disabled: false, created_at: hoursAgo(48) },
 ]
 let accounts = seedAccounts()
+const seedFeatureFlags = (): FeatureFlag[] => [
+  {
+    key: 'community_tickets',
+    label: 'Anonymous community tickets',
+    description: 'Allow people to opt in to sharing their picks and results anonymously in the public community feed.',
+    enabled: false,
+  },
+]
+let featureFlags = seedFeatureFlags()
+
+export const mockFeatureEnabled = (key: string) => featureFlags.find((f) => f.key === key)?.enabled ?? false
+
+export function enableMockCommunityTickets() {
+  featureFlags = featureFlags.map((f) => (f.key === 'community_tickets' ? { ...f, enabled: true } : f))
+}
 
 /** Back to signed out with the original games and accounts (tests call this between cases). */
 export function resetAdminMock() {
@@ -43,6 +58,7 @@ export function resetAdminMock() {
   open = false
   password = MOCK_ADMIN.password
   accounts = seedAccounts()
+  featureFlags = seedFeatureFlags()
 }
 
 /** Pretend no account exists yet, so first-admin setup is open. */
@@ -117,6 +133,18 @@ export const adminHandlers = [
       ],
     }
     return HttpResponse.json(d)
+  }),
+
+  http.get(`${API}/features`, () => HttpResponse.json(featureFlags)),
+
+  http.put(`${API}/features/:key`, async ({ params, request }) => {
+    const key = String(params.key)
+    const flag = featureFlags.find((f) => f.key === key)
+    if (!flag) return problem(404, `No feature flag named "${key}".`)
+    const body = (await request.json()) as { enabled?: boolean }
+    if (typeof body.enabled !== 'boolean') return problem(422, 'Give enabled as true or false.')
+    flag.enabled = body.enabled
+    return new HttpResponse(null, { status: 204 })
   }),
 
   http.get(`${API}/matches`, async ({ request }) => {

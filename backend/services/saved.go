@@ -101,8 +101,9 @@ type SavedTicket struct {
 	Status    Outcome    `json:"status"` // pending or settled ("won"/"lost" live in the summary)
 	SettledAt *time.Time `json:"settled_at"`
 	// ExpiresAt is when the ticket will be deleted; null until it settles.
-	ExpiresAt *time.Time   `json:"expires_at"`
-	Summary   SavedSummary `json:"summary"`
+	ExpiresAt       *time.Time   `json:"expires_at"`
+	CommunityShared bool         `json:"community_shared"`
+	Summary         SavedSummary `json:"summary"`
 	// ResultsCheckedAt is when results were last looked for (a full import or a
 	// quick score check, addendum A10), for "checked 17:42". Null once settled.
 	ResultsCheckedAt *time.Time `json:"results_checked_at"`
@@ -125,6 +126,13 @@ func NewSavedService(pool *pgxpool.Pool, now func() time.Time) *SavedService {
 // Save snapshots an analysed ticket (FR-9.1, FR-9.3). Saving the same ticket
 // again replaces the snapshot and keeps its link.
 func (s *SavedService) Save(ctx context.Context, ticketID string) (*SavedTicket, error) {
+	return s.SaveWithSharing(ctx, ticketID, nil)
+}
+
+// SaveWithSharing snapshots an analysed ticket and applies an explicit
+// community-sharing choice when supplied. Existing links remain private
+// unless the owner opts in.
+func (s *SavedService) SaveWithSharing(ctx context.Context, ticketID string, communityShare *bool) (*SavedTicket, error) {
 	if !ticketIDPattern.MatchString(ticketID) {
 		return nil, Invalid("ticket_id must be 8–64 letters, digits or dashes.")
 	}
@@ -149,16 +157,56 @@ func (s *SavedService) Save(ctx context.Context, ticketID string) (*SavedTicket,
 		existing, err := q.GetSavedByTicket(ctx, ticketID)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
+			if communityShare != nil && *communityShare {
+				if err := s.requireCommunitySharing(ctx, q); err != nil {
+					return err
+				}
+				started, err := q.TicketStarted(ctx, dbsqlc.TicketStartedParams{TicketID: ticketID, Kickoff: s.now()})
+				if err != nil {
+					return err
+				}
+				if started {
+					return Invalid("A ticket can only be shared before any match kicks off.")
+				}
+			}
 			id = newSavedID()
 			err = q.InsertSaved(ctx, dbsqlc.InsertSavedParams{ID: id, TicketID: ticketID, Origin: origin})
 		case err == nil:
 			id = existing.ID
+			if existing.CommunitySharedAt != nil {
+				started, err := q.SavedTicketStarted(ctx, dbsqlc.SavedTicketStartedParams{SavedTicketID: id, Kickoff: s.now()})
+				if err != nil {
+					return err
+				}
+				if started {
+					return Invalid("A community-shared ticket is locked after any match kicks off.")
+				}
+			}
+			if communityShare != nil && *communityShare {
+				if err := s.requireCommunitySharing(ctx, q); err != nil {
+					return err
+				}
+				started, err := q.TicketStarted(ctx, dbsqlc.TicketStartedParams{TicketID: ticketID, Kickoff: s.now()})
+				if err != nil {
+					return err
+				}
+				if started {
+					return Invalid("A ticket can only be shared before any match kicks off.")
+				}
+			}
 			if err = q.ResaveSaved(ctx, dbsqlc.ResaveSavedParams{ID: id, Origin: origin}); err == nil {
 				err = q.DeleteSavedLegs(ctx, id)
 			}
 		}
 		if err != nil {
 			return err
+		}
+		if communityShare != nil {
+			if err = q.SetSavedCommunitySharing(ctx, dbsqlc.SetSavedCommunitySharingParams{
+				Share: *communityShare, SharedAt: s.now(), ID: id,
+			}); err != nil {
+				return err
+			}
 		}
 		_, err = q.SnapshotLegs(ctx, dbsqlc.SnapshotLegsParams{SavedID: id, TicketID: ticketID})
 		return err
@@ -167,6 +215,63 @@ func (s *SavedService) Save(ctx context.Context, ticketID string) (*SavedTicket,
 		return nil, err
 	}
 	return s.Get(ctx, id)
+}
+
+func (s *SavedService) requireCommunitySharing(ctx context.Context, q *dbsqlc.Queries) error {
+	enabled, err := q.GetFeatureFlag(ctx, CommunityTickets)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("community tickets feature flag is missing")
+	}
+	if err != nil {
+		return err
+	}
+	if !enabled {
+		return Invalid("Anonymous community tickets are currently turned off.")
+	}
+	return nil
+}
+
+// SetCommunitySharing changes visibility without changing the saved snapshot.
+// The ticket id is the owner's proof of control; sharing can be withdrawn
+// before kickoff but is locked once any match starts.
+func (s *SavedService) SetCommunitySharing(ctx context.Context, id, ticketID string, share bool) error {
+	if !savedIDPattern.MatchString(id) || !ticketIDPattern.MatchString(ticketID) {
+		return NotFound("No saved ticket of yours with that link.")
+	}
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		ticket, err := q.GetSavedByOwner(ctx, dbsqlc.GetSavedByOwnerParams{ID: id, TicketID: ticketID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return NotFound("No saved ticket of yours with that link.")
+		}
+		if err != nil {
+			return err
+		}
+		if ticket.CommunitySharedAt != nil && !share {
+			started, err := q.SavedTicketStarted(ctx, dbsqlc.SavedTicketStartedParams{SavedTicketID: id, Kickoff: s.now()})
+			if err != nil {
+				return err
+			}
+			if started {
+				return Invalid("A community-shared ticket cannot be withdrawn after any match kicks off.")
+			}
+		}
+		if share && ticket.CommunitySharedAt == nil {
+			if err := s.requireCommunitySharing(ctx, q); err != nil {
+				return err
+			}
+			started, err := q.SavedTicketStarted(ctx, dbsqlc.SavedTicketStartedParams{SavedTicketID: id, Kickoff: s.now()})
+			if err != nil {
+				return err
+			}
+			if started {
+				return Invalid("A ticket can only be shared before any match kicks off.")
+			}
+		}
+		return q.SetSavedCommunitySharing(ctx, dbsqlc.SetSavedCommunitySharingParams{
+			Share: share, SharedAt: s.now(), ID: id,
+		})
+	})
 }
 
 // Get returns one saved ticket with every leg (FR-9.2, FR-9.5).
@@ -262,7 +367,10 @@ func (s *SavedService) load(ctx context.Context, ids []string, withLegs bool) ([
 		if !ok {
 			continue
 		}
-		st := SavedTicket{ID: t.ID, Origin: t.Origin, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, Summary: summarise(legs[id])}
+		st := SavedTicket{
+			ID: t.ID, Origin: t.Origin, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
+			CommunityShared: t.CommunitySharedAt != nil, Summary: summarise(legs[id]),
+		}
 		st.Status = Pending
 		if st.Summary.Legs > 0 && st.Summary.Settled == st.Summary.Legs {
 			st.Status = settled

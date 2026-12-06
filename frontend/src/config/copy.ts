@@ -11,9 +11,10 @@ export const COPY = {
     wizard: 'Build for me',
     results: 'Track record',
     saved: 'My tickets',
+    community: 'Community',
     glossary: 'Glossary',
     /** Phone bottom nav: five items must fit on one line each. Each is part of its full label (WCAG 2.5.3). */
-    short: { home: 'Home', build: 'Check', wizard: 'Build', results: 'Record', saved: 'Tickets' },
+    short: { home: 'Home', build: 'Check', wizard: 'Build', results: 'Record', saved: 'Tickets', community: 'Community' },
     legsOnTicket: (n: number) => `${n} leg${n === 1 ? '' : 's'} on your ticket`,
   },
 
@@ -186,11 +187,15 @@ export const COPY = {
     copied: 'Link copied',
     open: 'Open saved ticket',
     saveError: 'We could not save this ticket. Please try again.',
+    communityShareLabel: 'Share anonymously with the community',
+    communityShareHelp:
+      'Your picks and results will be public without your name or account details. Sharing is optional and can be withdrawn before kickoff. Once any match kicks off, the ticket stays in the record through settlement and expiry.',
     waitForUpdate: 'Wait for the analysis to finish updating, then save.',
     // Saved ticket page
     eyebrow: 'Saved ticket',
     title: 'How your ticket did',
     savedOn: (date: string) => `Saved ${date}`,
+    communityShared: 'Shared anonymously',
     pending: 'Waiting for results',
     settled: 'All results in',
     pendingNote: 'Results usually arrive 15 to 30 minutes after full time. This page checks again by itself.',
@@ -212,6 +217,7 @@ export const COPY = {
       both_won: 'Both won',
       both_lost: 'Both lost',
     },
+
     noPairs: 'We did not suggest any swaps on this ticket, so there is nothing to compare.',
     yourPick: 'Your pick',
     ourSuggestions: 'Our suggestions',
@@ -237,6 +243,27 @@ export const COPY = {
     ourPicks: 'Our suggestions',
     deviceNote:
       'This list lives on this device only. Clearing your browser data removes it, but each ticket still opens from its link.',
+  },
+
+  community: {
+    eyebrow: 'Community record',
+    title: 'Anonymous community tickets',
+    lead: 'A transparent record of tickets people chose to share. Wins, losses and pending tickets are all shown; results are based on imported match scores.',
+    sample: (shown: number, total: number) =>
+      `Showing ${shown} of ${total} shared tickets, newest first. Totals include every ticket loaded so far, including losses and tickets still waiting for results.`,
+    wins: 'Won tickets',
+    losses: 'Lost tickets',
+    pending: 'Waiting for results',
+    empty: 'No one has shared a ticket yet. Shared tickets will appear here with their results.',
+    loadError: 'We could not load community tickets.',
+    more: 'Load older tickets',
+    loadingMore: 'Loading…',
+    moreError: 'Could not load older tickets.',
+    disabled: 'Community tickets are currently unavailable.',
+    anonymous: 'Anonymous ticket',
+    legs: (n: number) => `${n} ${n === 1 ? 'pick' : 'picks'}`,
+    progress: (settled: number, total: number) => `${settled} of ${total} matches decided`,
+    market: (key: string) => key,
   },
 
   wizard: {

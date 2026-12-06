@@ -20,6 +20,7 @@ func (h *Handler) Register(r fiber.Router) {
 	g.Post("", h.save)
 	g.Get("", h.list)
 	g.Get("/:id", h.get)
+	g.Put("/:id/community", h.setCommunitySharing)
 	g.Delete("/:id", h.delete)
 }
 
@@ -31,7 +32,8 @@ func noStore(c fiber.Ctx) error {
 }
 
 type ticketRef struct {
-	TicketID string `json:"ticket_id"`
+	TicketID       string `json:"ticket_id"`
+	CommunityShare *bool  `json:"community_share"`
 }
 
 func (h *Handler) save(c fiber.Ctx) error {
@@ -39,7 +41,7 @@ func (h *Handler) save(c fiber.Ctx) error {
 	if err := apierr.DecodeJSON(c, &req); err != nil {
 		return err
 	}
-	t, err := h.saved.Save(c.Context(), req.TicketID)
+	t, err := h.saved.SaveWithSharing(c.Context(), req.TicketID, req.CommunityShare)
 	if err != nil {
 		return apierr.From(err)
 	}
@@ -67,6 +69,20 @@ func (h *Handler) get(c fiber.Ctx) error {
 		return apierr.From(err)
 	}
 	return c.JSON(t)
+}
+
+func (h *Handler) setCommunitySharing(c fiber.Ctx) error {
+	var req ticketRef
+	if err := apierr.DecodeJSON(c, &req); err != nil {
+		return err
+	}
+	if req.CommunityShare == nil {
+		return fiber.NewError(fiber.StatusUnprocessableEntity, "Give community_share as true or false.")
+	}
+	if err := h.saved.SetCommunitySharing(c.Context(), c.Params("id"), req.TicketID, *req.CommunityShare); err != nil {
+		return apierr.From(err)
+	}
+	return c.SendStatus(fiber.StatusNoContent)
 }
 
 func (h *Handler) delete(c fiber.Ctx) error {

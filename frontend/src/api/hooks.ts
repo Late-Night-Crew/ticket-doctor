@@ -1,12 +1,15 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, post } from './client'
+import { setCommunityShared } from '../lib/savedStore'
 import type {
   AcceptSuggestionResponse,
   AnalyseRequest,
   AnalyseResponse,
+  CommunityResponse,
   Fixture,
   FixtureWindow,
   League,
+  PublicFeatures,
   ResultsResponse,
   SavedLeg,
   SavedTicket,
@@ -77,15 +80,40 @@ export function useResults(filters: { league?: string; market?: string } = {}) {
   })
 }
 
+export function usePublicFeatures() {
+  return useQuery({
+    queryKey: ['features'],
+    queryFn: () => api<PublicFeatures>('/features'),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  })
+}
+
+export function useCommunityTickets(enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['community-tickets'],
+    queryFn: ({ pageParam }) => api<CommunityResponse>(`/community?offset=${pageParam}`),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => (lastPage.has_more ? lastPage.next_offset : undefined),
+    enabled,
+    staleTime: 60 * 1000,
+  })
+}
+
 /* ---------- Saved tickets (V2) ---------- */
 
 export function useSaveTicket() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (ticketId: string) => post<SavedTicket>('/saved', { ticket_id: ticketId }),
+    mutationFn: ({ ticketId, communityShare }: { ticketId: string; communityShare?: boolean }) =>
+      post<SavedTicket>('/saved', {
+        ticket_id: ticketId,
+        ...(communityShare === undefined ? {} : { community_share: communityShare }),
+      }),
     onSuccess: (t) => {
       qc.setQueryData(['saved', t.id], t)
       qc.invalidateQueries({ queryKey: ['saved-list'] })
+      qc.invalidateQueries({ queryKey: ['community-tickets'] })
     },
   })
 }
@@ -128,6 +156,23 @@ export function useDeleteSaved() {
     onSuccess: (_, { id }) => {
       qc.removeQueries({ queryKey: ['saved', id] })
       qc.invalidateQueries({ queryKey: ['saved-list'] })
+    },
+  })
+}
+
+export function useSetCommunitySharing() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ticketId, communityShare }: { id: string; ticketId: string; communityShare: boolean }) =>
+      api<void>(`/saved/${encodeURIComponent(id)}/community`, {
+        method: 'PUT',
+        body: JSON.stringify({ ticket_id: ticketId, community_share: communityShare }),
+      }),
+    onSuccess: (_, { id, communityShare }) => {
+      setCommunityShared(id, communityShare)
+      qc.invalidateQueries({ queryKey: ['saved', id] })
+      qc.invalidateQueries({ queryKey: ['saved-list'] })
+      qc.invalidateQueries({ queryKey: ['community-tickets'] })
     },
   })
 }

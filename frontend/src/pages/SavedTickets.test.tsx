@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import App from '../App'
 import { FIXTURES } from '../mocks/data'
+import { enableMockCommunityTickets } from '../mocks/admin'
 import { awaitingResult } from '../api/hooks'
 import type { SavedLeg } from '../api/types'
 import { DEMO_LIVE_ID, DEMO_SAVED_ID, DEMO_TICKET_ID, resetSavedMock } from '../mocks/saved'
@@ -12,8 +13,11 @@ import { TicketProvider } from '../state/TicketContext'
 import { TICKET_STORAGE_KEY, type TicketState } from '../state/ticketReducer'
 import { server } from '../test/server'
 
+let restoreFixtureKickoff: (() => void) | undefined
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
+  restoreFixtureKickoff?.()
+  restoreFixtureKickoff = undefined
   server.resetHandlers()
   resetSavedMock()
   sessionStorage.clear()
@@ -69,6 +73,50 @@ describe('Saved tickets (V2, FR-9)', () => {
     const leg = screen.getByRole('article', { name: `${FIXTURES[0].home.name} v ${FIXTURES[0].away.name}` })
     expect(within(leg).getAllByText('Not played yet').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByRole('button', { name: 'Delete saved ticket' })).toBeInTheDocument()
+  })
+
+  it('requires an explicit opt-in before sharing and keeps it anonymous', async () => {
+    enableMockCommunityTickets()
+    const futureFixture = FIXTURES[0]
+    const originalKickoff = futureFixture.kickoff
+    futureFixture.kickoff = new Date(Date.now() + 60 * 60_000).toISOString()
+    restoreFixtureKickoff = () => {
+      futureFixture.kickoff = originalKickoff
+    }
+    const ticket: TicketState = {
+      ticketId: 'c7a4c1d2-1111-4222-8333-944455556666',
+      origin: 'manual',
+      legs: [{ fixture: futureFixture, market: 'OVER_1_5', odds: null }],
+      swaps: [],
+      baseline: null,
+    }
+    sessionStorage.setItem(TICKET_STORAGE_KEY, JSON.stringify(ticket))
+    const user = userEvent.setup()
+    renderAt('/ticket/analysis')
+
+    const share = await screen.findByRole('checkbox', { name: 'Share anonymously with the community' })
+    expect(share).not.toBeChecked()
+    await user.click(share)
+    const save = await screen.findByRole('button', { name: 'Save ticket' })
+    await waitFor(() => expect(save).toBeEnabled())
+    await user.click(save)
+
+    await waitFor(() => expect(loadSaved()[0]).toEqual(expect.objectContaining({ communityShared: true })))
+    expect(await screen.findAllByRole('link', { name: 'Community' })).toHaveLength(2)
+    expect(screen.getByText(/Once any match kicks off, the ticket stays in the record/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Open saved ticket' }))
+    const savedShare = await screen.findByRole('checkbox', { name: 'Share anonymously with the community' })
+    expect(savedShare).toBeChecked()
+    await user.click(savedShare)
+    await waitFor(() => expect(loadSaved()[0].communityShared).toBe(false))
+  })
+
+  it('shows the community page only while its feature flag is on', async () => {
+    enableMockCommunityTickets()
+    renderAt('/community')
+    expect(await screen.findByRole('heading', { name: 'Anonymous community tickets' })).toBeInTheDocument()
+    expect(screen.getByText('No one has shared a ticket yet. Shared tickets will appear here with their results.')).toBeInTheDocument()
   })
 
   it('compares picks with suggestions side by side once played, misses included', async () => {

@@ -19,6 +19,8 @@ Fixture form shows each club's last five results across all competitions with im
 
 The admin pages (`/admin`, B6) sign in with a cookie, which needs the app and API on one address. Against a local Go API, leave `VITE_API_URL` empty and set `VITE_API_PROXY=http://localhost:8080` so Vite forwards `/api` to it. With mocks on, sign in as `admin` / `mock password 123`.
 
+The admin **Feature flags** page controls optional features. Anonymous community tickets start disabled; when enabled, users can explicitly opt in while saving a ticket and withdraw before kickoff. The public community page lists 50 shared tickets at a time, newest first, with a way to load older tickets; totals are shown for the tickets currently loaded and include losses and pending results. Sharing never publishes an account name or private ticket identifier, and a shared ticket locks after its first match kicks off. Likes and comments are not included.
+
 During development, open `/dev/styleguide` to see the shared components.
 
 ## Layout

@@ -8,6 +8,7 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/limiter"
 
 	"ticketdoctor/api/admin"
+	"ticketdoctor/api/features"
 	"ticketdoctor/api/leagues"
 	"ticketdoctor/api/results"
 	"ticketdoctor/api/saved"
@@ -43,13 +44,16 @@ func (a *API) routes() {
 	tickets.New(services.NewTicketService(d.Pool, d.Engine, d.Now)).Register(api)
 	wizard.New(services.NewWizardService(d.Pool, d.Engine, d.Now)).Register(api)
 	results.New(services.NewResultsService(d.Pool)).Register(api)
-	saved.New(services.NewSavedService(d.Pool, d.Now)).Register(api)
+	savedService := services.NewSavedService(d.Pool, d.Now)
+	featureService := services.NewFeatureService(d.Pool)
+	features.New(featureService, services.NewCommunityService(savedService, featureService)).Register(api)
+	saved.New(savedService).Register(api)
 
 	if secret := a.sessionSecret(); secret != nil {
 		auth := services.NewAuthService(d.Pool, secret, time.Duration(a.cfg.Admin.SessionHours)*time.Hour, d.Now).
 			WithSetupCode(a.cfg.Admin.SetupCode)
 		adm := services.NewAdminService(d.Pool, d.Engine.Thresholds(), d.Now)
-		admin.New(auth, adm, services.NewCalibrationService(d.Pool, d.Engine), a.cfg.IsProduction()).Register(api)
+		admin.New(auth, adm, services.NewCalibrationService(d.Pool, d.Engine), featureService, a.cfg.IsProduction()).Register(api)
 	} else {
 		admin.Disabled(api)
 	}

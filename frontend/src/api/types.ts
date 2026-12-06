@@ -233,9 +233,37 @@ export interface SavedTicket {
   settled_at: string | null
   /** When it will be deleted (90 days after settling); null until settled. */
   expires_at: string | null
+  community_shared: boolean
   summary: SavedSummary
   /** When results were last looked for (every 15 minutes on match days); null once settled. */
   results_checked_at: string | null
   /** Only on a single ticket, not in lists. */
   legs?: SavedLeg[]
+}
+
+export interface PublicFeatures {
+  community_tickets: boolean
+}
+
+export interface CommunityTicket {
+  id: string
+  created_at: string
+  status: 'pending' | 'settled'
+  summary: { legs: number; settled: number; outcome: PickOutcome }
+  legs: {
+    fixture: Fixture
+    market: MarketKey
+    outcome: PickOutcome
+    score: { home: number; away: number } | null
+  }[]
+}
+
+export interface CommunityResponse {
+  total_shared: number
+  has_more: boolean
+  next_offset: number
+  won: number
+  lost: number
+  pending: number
+  tickets: CommunityTicket[]
 }

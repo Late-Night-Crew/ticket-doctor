@@ -364,8 +364,20 @@ LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE;
 
 -- ---------- saved tickets (V2, FR-9) ----------
 
+-- name: ListFeatureFlags :many
+SELECT key, enabled FROM feature_flags ORDER BY key;
+
+-- name: GetFeatureFlag :one
+SELECT enabled FROM feature_flags WHERE key = $1;
+
+-- name: SetFeatureFlag :execrows
+UPDATE feature_flags SET enabled = $2, updated_at = now() WHERE key = $1;
+
 -- name: GetSavedByTicket :one
 SELECT * FROM saved_tickets WHERE ticket_id = $1;
+
+-- name: GetSavedByOwner :one
+SELECT * FROM saved_tickets WHERE id = $1 AND ticket_id = $2 FOR UPDATE;
 
 -- name: InsertSaved :exec
 INSERT INTO saved_tickets (id, ticket_id, origin) VALUES ($1, $2, $3);
@@ -373,6 +385,32 @@ INSERT INTO saved_tickets (id, ticket_id, origin) VALUES ($1, $2, $3);
 -- name: ResaveSaved :exec
 -- Saving again replaces the snapshot; it may no longer be settled.
 UPDATE saved_tickets SET origin = $2, updated_at = now(), settled_at = NULL WHERE id = $1;
+
+-- name: SetSavedCommunitySharing :exec
+UPDATE saved_tickets
+SET community_shared_at = CASE
+        WHEN sqlc.arg(share)::boolean THEN COALESCE(community_shared_at, sqlc.arg(shared_at)::timestamptz)
+        ELSE NULL
+    END
+WHERE id = sqlc.arg(id)::text;
+
+-- name: SavedTicketStarted :one
+SELECT EXISTS (
+    SELECT 1 FROM saved_ticket_legs l
+    JOIN matches m ON m.id = l.match_id
+    WHERE l.saved_ticket_id = $1
+      AND m.status <> 'postponed'
+      AND (m.status = 'finished' OR m.kickoff <= $2)
+);
+
+-- name: TicketStarted :one
+SELECT EXISTS (
+    SELECT 1 FROM analysed_legs l
+    JOIN matches m ON m.id = l.match_id
+    WHERE l.ticket_id = $1 AND l.on_ticket
+      AND m.status <> 'postponed'
+      AND (m.status = 'finished' OR m.kickoff <= $2)
+);
 
 -- name: DeleteSavedLegs :exec
 DELETE FROM saved_ticket_legs WHERE saved_ticket_id = $1;
@@ -393,6 +431,15 @@ WHERE l.ticket_id = sqlc.arg(ticket_id)::text AND l.on_ticket;
 
 -- name: ListSaved :many
 SELECT * FROM saved_tickets WHERE id = ANY (sqlc.arg(ids)::text[]);
+
+-- name: ListCommunitySavedIDs :many
+SELECT id FROM saved_tickets
+WHERE community_shared_at IS NOT NULL
+ORDER BY created_at DESC, id
+LIMIT $1 OFFSET $2;
+
+-- name: CountCommunitySaved :one
+SELECT count(*) FROM saved_tickets WHERE community_shared_at IS NOT NULL;
 
 -- name: ListSavedLegs :many
 -- Legs of the given saved tickets with their match, teams and score.

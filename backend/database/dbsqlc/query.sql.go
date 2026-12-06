@@ -39,6 +39,17 @@ func (q *Queries) AddTeamAlias(ctx context.Context, arg AddTeamAliasParams) erro
 	return err
 }
 
+const countCommunitySaved = `-- name: CountCommunitySaved :one
+SELECT count(*) FROM saved_tickets WHERE community_shared_at IS NOT NULL
+`
+
+func (q *Queries) CountCommunitySaved(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countCommunitySaved)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countMatchesByLeague = `-- name: CountMatchesByLeague :many
 SELECT league_id, season, status, count(*) AS matches
 FROM matches
@@ -358,6 +369,17 @@ func (q *Queries) FinishImportRun(ctx context.Context, arg FinishImportRunParams
 	return err
 }
 
+const getFeatureFlag = `-- name: GetFeatureFlag :one
+SELECT enabled FROM feature_flags WHERE key = $1
+`
+
+func (q *Queries) GetFeatureFlag(ctx context.Context, key string) (bool, error) {
+	row := q.db.QueryRow(ctx, getFeatureFlag, key)
+	var enabled bool
+	err := row.Scan(&enabled)
+	return enabled, err
+}
+
 const getLeague = `-- name: GetLeague :one
 SELECT id, name, country, source, fd_code, created_at, fdo_code FROM leagues WHERE id = $1
 `
@@ -459,12 +481,34 @@ func (q *Queries) GetMatchesByIDs(ctx context.Context, ids []int64) ([]GetMatche
 	return items, nil
 }
 
-const getSavedByTicket = `-- name: GetSavedByTicket :one
-
-SELECT id, ticket_id, origin, created_at, updated_at, settled_at FROM saved_tickets WHERE ticket_id = $1
+const getSavedByOwner = `-- name: GetSavedByOwner :one
+SELECT id, ticket_id, origin, created_at, updated_at, settled_at, community_shared_at FROM saved_tickets WHERE id = $1 AND ticket_id = $2 FOR UPDATE
 `
 
-// ---------- saved tickets (V2, FR-9) ----------
+type GetSavedByOwnerParams struct {
+	ID       string
+	TicketID string
+}
+
+func (q *Queries) GetSavedByOwner(ctx context.Context, arg GetSavedByOwnerParams) (SavedTicket, error) {
+	row := q.db.QueryRow(ctx, getSavedByOwner, arg.ID, arg.TicketID)
+	var i SavedTicket
+	err := row.Scan(
+		&i.ID,
+		&i.TicketID,
+		&i.Origin,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SettledAt,
+		&i.CommunitySharedAt,
+	)
+	return i, err
+}
+
+const getSavedByTicket = `-- name: GetSavedByTicket :one
+SELECT id, ticket_id, origin, created_at, updated_at, settled_at, community_shared_at FROM saved_tickets WHERE ticket_id = $1
+`
+
 func (q *Queries) GetSavedByTicket(ctx context.Context, ticketID string) (SavedTicket, error) {
 	row := q.db.QueryRow(ctx, getSavedByTicket, ticketID)
 	var i SavedTicket
@@ -475,6 +519,7 @@ func (q *Queries) GetSavedByTicket(ctx context.Context, ticketID string) (SavedT
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SettledAt,
+		&i.CommunitySharedAt,
 	)
 	return i, err
 }
@@ -777,6 +822,69 @@ func (q *Queries) ListAwaitingScoreLeagues(ctx context.Context, arg ListAwaiting
 	for rows.Next() {
 		var i ListAwaitingScoreLeaguesRow
 		if err := rows.Scan(&i.ID, &i.FdoCode, &i.Earliest); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCommunitySavedIDs = `-- name: ListCommunitySavedIDs :many
+SELECT id FROM saved_tickets
+WHERE community_shared_at IS NOT NULL
+ORDER BY created_at DESC, id
+LIMIT $1 OFFSET $2
+`
+
+type ListCommunitySavedIDsParams struct {
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) ListCommunitySavedIDs(ctx context.Context, arg ListCommunitySavedIDsParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listCommunitySavedIDs, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFeatureFlags = `-- name: ListFeatureFlags :many
+
+SELECT key, enabled FROM feature_flags ORDER BY key
+`
+
+type ListFeatureFlagsRow struct {
+	Key     string
+	Enabled bool
+}
+
+// ---------- saved tickets (V2, FR-9) ----------
+func (q *Queries) ListFeatureFlags(ctx context.Context) ([]ListFeatureFlagsRow, error) {
+	rows, err := q.db.Query(ctx, listFeatureFlags)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListFeatureFlagsRow{}
+	for rows.Next() {
+		var i ListFeatureFlagsRow
+		if err := rows.Scan(&i.Key, &i.Enabled); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1294,7 +1402,7 @@ func (q *Queries) ListProvisionalResults(ctx context.Context, leagueID string) (
 }
 
 const listSaved = `-- name: ListSaved :many
-SELECT id, ticket_id, origin, created_at, updated_at, settled_at FROM saved_tickets WHERE id = ANY ($1::text[])
+SELECT id, ticket_id, origin, created_at, updated_at, settled_at, community_shared_at FROM saved_tickets WHERE id = ANY ($1::text[])
 `
 
 func (q *Queries) ListSaved(ctx context.Context, ids []string) ([]SavedTicket, error) {
@@ -1313,6 +1421,7 @@ func (q *Queries) ListSaved(ctx context.Context, ids []string) ([]SavedTicket, e
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.SettledAt,
+			&i.CommunitySharedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1680,6 +1789,45 @@ func (q *Queries) ResaveSaved(ctx context.Context, arg ResaveSavedParams) error 
 	return err
 }
 
+const savedTicketStarted = `-- name: SavedTicketStarted :one
+SELECT EXISTS (
+    SELECT 1 FROM saved_ticket_legs l
+    JOIN matches m ON m.id = l.match_id
+    WHERE l.saved_ticket_id = $1
+      AND m.status <> 'postponed'
+      AND (m.status = 'finished' OR m.kickoff <= $2)
+)
+`
+
+type SavedTicketStartedParams struct {
+	SavedTicketID string
+	Kickoff       time.Time
+}
+
+func (q *Queries) SavedTicketStarted(ctx context.Context, arg SavedTicketStartedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, savedTicketStarted, arg.SavedTicketID, arg.Kickoff)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const setFeatureFlag = `-- name: SetFeatureFlag :execrows
+UPDATE feature_flags SET enabled = $2, updated_at = now() WHERE key = $1
+`
+
+type SetFeatureFlagParams struct {
+	Key     string
+	Enabled bool
+}
+
+func (q *Queries) SetFeatureFlag(ctx context.Context, arg SetFeatureFlagParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setFeatureFlag, arg.Key, arg.Enabled)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setManualResult = `-- name: SetManualResult :exec
 UPDATE matches
 SET status = 'finished', home_goals = $2, away_goals = $3, source = 'manual', updated_at = now()
@@ -1733,6 +1881,26 @@ func (q *Queries) SetQuickResult(ctx context.Context, arg SetQuickResultParams) 
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const setSavedCommunitySharing = `-- name: SetSavedCommunitySharing :exec
+UPDATE saved_tickets
+SET community_shared_at = CASE
+        WHEN $1::boolean THEN COALESCE(community_shared_at, $2::timestamptz)
+        ELSE NULL
+    END
+WHERE id = $3::text
+`
+
+type SetSavedCommunitySharingParams struct {
+	Share    bool
+	SharedAt time.Time
+	ID       string
+}
+
+func (q *Queries) SetSavedCommunitySharing(ctx context.Context, arg SetSavedCommunitySharingParams) error {
+	_, err := q.db.Exec(ctx, setSavedCommunitySharing, arg.Share, arg.SharedAt, arg.ID)
+	return err
 }
 
 const setUserDisabled = `-- name: SetUserDisabled :execrows
@@ -1838,6 +2006,28 @@ type TakeLegsOffTicketParams struct {
 func (q *Queries) TakeLegsOffTicket(ctx context.Context, arg TakeLegsOffTicketParams) error {
 	_, err := q.db.Exec(ctx, takeLegsOffTicket, arg.TicketID, arg.Keep)
 	return err
+}
+
+const ticketStarted = `-- name: TicketStarted :one
+SELECT EXISTS (
+    SELECT 1 FROM analysed_legs l
+    JOIN matches m ON m.id = l.match_id
+    WHERE l.ticket_id = $1 AND l.on_ticket
+      AND m.status <> 'postponed'
+      AND (m.status = 'finished' OR m.kickoff <= $2)
+)
+`
+
+type TicketStartedParams struct {
+	TicketID string
+	Kickoff  time.Time
+}
+
+func (q *Queries) TicketStarted(ctx context.Context, arg TicketStartedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, ticketStarted, arg.TicketID, arg.Kickoff)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const updateTeamForm = `-- name: UpdateTeamForm :exec

@@ -23,6 +23,12 @@ type AnalysedLeg struct {
 	UpdatedAt        time.Time
 }
 
+type FeatureFlag struct {
+	Key       string
+	Enabled   bool
+	UpdatedAt time.Time
+}
+
 type ImportRun struct {
 	ID         int64
 	StartedAt  time.Time
@@ -90,12 +96,13 @@ type ResultEntry struct {
 }
 
 type SavedTicket struct {
-	ID        string
-	TicketID  string
-	Origin    string
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	SettledAt *time.Time
+	ID                string
+	TicketID          string
+	Origin            string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	SettledAt         *time.Time
+	CommunitySharedAt *time.Time
 }
 
 type SavedTicketLeg struct {

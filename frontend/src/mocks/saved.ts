@@ -7,6 +7,7 @@
  */
 import { http, HttpResponse } from 'msw'
 import type { AnalyseResponse, SavedLeg, SavedSummary, SavedTicket } from '../api/types'
+import { mockFeatureEnabled } from './admin'
 import { FIXTURES } from './data'
 
 const API = '*/api/saved'
@@ -80,6 +81,7 @@ function demo(): SavedTicket {
     status: 'settled',
     settled_at: settledAt,
     expires_at: new Date(Date.now() + 89 * 86400_000).toISOString(),
+    community_shared: false,
     summary: summarise(legs),
     results_checked_at: null,
     legs,
@@ -109,6 +111,7 @@ function live(): SavedTicket {
     status: 'pending',
     settled_at: null,
     expires_at: null,
+    community_shared: false,
     summary: summarise(legs),
     results_checked_at: minutesAgo(4),
     legs,
@@ -132,10 +135,19 @@ const newId = () => {
 
 export const savedHandlers = [
   http.post(API, async ({ request }) => {
-    const { ticket_id } = (await request.json()) as { ticket_id: string }
+    const { ticket_id, community_share } = (await request.json()) as { ticket_id: string; community_share?: boolean }
     const a = analyses.get(ticket_id)
     if (!a) return problem(404, 'Analyse the ticket before saving it.')
     const existing = [...saved.entries()].find(([, v]) => v.ticketId === ticket_id)
+    const existingTicket = existing?.[1].ticket
+    if (community_share && !mockFeatureEnabled('community_tickets')) return problem(422, 'Anonymous community tickets are currently turned off.')
+    if (
+      community_share !== undefined &&
+      existingTicket?.community_shared &&
+      Date.now() >= Date.parse(existingTicket.legs?.[0]?.fixture.kickoff ?? '')
+    ) {
+      return problem(422, 'A community-shared ticket is locked after any match kicks off.')
+    }
     const id = existing?.[0] ?? newId()
     const legs: SavedLeg[] = a.legs.map((l) => ({
       fixture: l.fixture,
@@ -154,6 +166,7 @@ export const savedHandlers = [
       status: 'pending',
       settled_at: null,
       expires_at: null,
+      community_shared: community_share ?? existing?.[1].ticket.community_shared ?? false,
       summary: summarise(legs),
       results_checked_at: new Date(Date.now() - 5 * 60_000).toISOString(),
       legs,
@@ -172,6 +185,24 @@ export const savedHandlers = [
     return t
       ? HttpResponse.json(t.ticket)
       : problem(404, 'No saved ticket with that link. Saved tickets are kept for 90 days after their last game.')
+  }),
+
+  http.put(`${API}/:id/community`, async ({ params, request }) => {
+    const { ticket_id, community_share } = (await request.json()) as { ticket_id: string; community_share: boolean }
+    const ticket = saved.get(String(params.id))
+    if (!ticket || ticket.ticketId !== ticket_id) return problem(404, 'No saved ticket of yours with that link.')
+    if (community_share && !mockFeatureEnabled('community_tickets')) return problem(422, 'Anonymous community tickets are currently turned off.')
+    const started = ticket.ticket.legs?.some(
+      (leg) => leg.match_status !== 'postponed' && Date.now() >= Date.parse(leg.fixture.kickoff),
+    )
+    if (started && community_share && !ticket.ticket.community_shared) {
+      return problem(422, 'A ticket can only be shared before any match kicks off.')
+    }
+    if (started && !community_share && ticket.ticket.community_shared) {
+      return problem(422, 'A community-shared ticket cannot be withdrawn after any match kicks off.')
+    }
+    ticket.ticket.community_shared = community_share
+    return new HttpResponse(null, { status: 204 })
   }),
 
   http.delete(`${API}/:id`, async ({ params, request }) => {

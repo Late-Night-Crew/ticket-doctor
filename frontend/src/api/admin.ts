@@ -74,6 +74,13 @@ export interface Threshold {
   unit: 'percent' | 'count'
 }
 
+export interface FeatureFlag {
+  key: string
+  label: string
+  description: string
+  enabled: boolean
+}
+
 const ME = ['admin', 'me'] as const
 
 /** The signed-in admin; the query fails with a 401 ApiError when signed out. */
@@ -143,6 +150,26 @@ export function useThresholds() {
     queryKey: ['admin', 'thresholds'],
     queryFn: () => api<Threshold[]>('/admin/thresholds'),
     staleTime: Infinity,
+  })
+}
+
+export function useFeatureFlags() {
+  return useQuery({
+    queryKey: ['admin', 'features'],
+    queryFn: () => api<FeatureFlag[]>('/admin/features'),
+  })
+}
+
+export function useSetFeatureFlag() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ key, enabled }: { key: string; enabled: boolean }) =>
+      put<void>(`/admin/features/${encodeURIComponent(key)}`, { enabled }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'features'] })
+      qc.invalidateQueries({ queryKey: ['features'] })
+      qc.invalidateQueries({ queryKey: ['community-tickets'] })
+    },
   })
 }
 

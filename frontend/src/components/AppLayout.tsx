@@ -1,10 +1,11 @@
 import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { usePublicFeatures } from '../api/hooks'
 import { COPY } from '../config/copy'
 import { useTicket } from '../state/useTicket'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Footer } from './Footer'
-import { IconBookmark, IconChart, IconHome, IconLogo, IconTicket, IconWand } from './Icons'
+import { IconBookmark, IconChart, IconHome, IconLogo, IconTicket, IconUsers, IconWand } from './Icons'
 import { RouteEffects } from './RouteEffects'
 import { ThemeToggle } from './ThemeToggle'
 
@@ -15,11 +16,14 @@ const NAV = [
   { to: '/results', label: COPY.nav.results, short: COPY.nav.short.results, icon: IconChart, end: false },
   { to: '/tickets', label: COPY.nav.saved, short: COPY.nav.short.saved, icon: IconBookmark, end: false },
 ]
+const COMMUNITY_NAV = { to: '/community', label: COPY.nav.community, short: COPY.nav.short.community, icon: IconUsers, end: false }
 
 export function AppLayout() {
   const { ticket } = useTicket()
   const { pathname } = useLocation()
+  const features = usePublicFeatures()
   const legCount = ticket.legs.length
+  const nav = features.data?.community_tickets ? [...NAV, COMMUNITY_NAV] : NAV
 
   return (
     <div className="td-app">
@@ -35,7 +39,7 @@ export function AppLayout() {
             {COPY.appName}
           </Link>
           <nav className="d-none d-md-flex ms-auto gap-1" aria-label="Main">
-            {NAV.slice(1).map((n) => (
+            {nav.slice(1).map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end} className="nav-link">
                 {n.label}
                 {n.to === '/ticket' && legCount > 0 && (
@@ -63,8 +67,8 @@ export function AppLayout() {
 
       <Footer />
 
-      <nav className="td-bottomnav" aria-label="Main">
-        {NAV.map(({ to, label, short, icon: Icon, end }) => (
+      <nav className={`td-bottomnav${nav.length > 5 ? ' td-bottomnav--six' : ''}`} aria-label="Main">
+        {nav.map(({ to, label, short, icon: Icon, end }) => (
           // Short visible label; the full one is what screen readers announce.
           <NavLink
             key={to}

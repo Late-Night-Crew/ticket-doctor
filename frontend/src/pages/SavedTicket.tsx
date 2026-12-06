@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../api/client'
-import { awaitingResult, useDeleteSaved, useSavedTicket } from '../api/hooks'
+import { awaitingResult, useDeleteSaved, usePublicFeatures, useSavedTicket, useSetCommunitySharing } from '../api/hooks'
 import type { PairCounts, SavedLeg, SavedSummary, SavedTicket as Saved } from '../api/types'
 import { PageSpinner } from '../components/AppLayout'
 import { PageHeader } from '../components/PageHeader'
@@ -155,6 +155,8 @@ function Manage({ ticket: t }: { ticket: Saved }) {
   const c = COPY.saved
   const owner = ownerOf(t.id)
   const del = useDeleteSaved()
+  const flags = usePublicFeatures()
+  const sharing = useSetCommunitySharing()
   const navigate = useNavigate()
   const [error, setError] = useState(false)
   const remove = () => {
@@ -177,6 +179,29 @@ function Manage({ ticket: t }: { ticket: Saved }) {
       </h2>
       <CopyLink id={t.id} />
       <p className="small text-body-secondary mt-2 mb-2">{t.expires_at ? c.expires(day(t.expires_at)) : c.keepNote}</p>
+      {owner && (flags.data?.community_tickets || t.community_shared) && (
+        <div className="form-check mb-3">
+          <input
+            id="saved-community-sharing"
+            className="form-check-input"
+            type="checkbox"
+            checked={t.community_shared}
+            disabled={sharing.isPending}
+            onChange={(event) =>
+              sharing.mutate({ id: t.id, ticketId: owner.ticketId, communityShare: event.target.checked })
+            }
+          />
+          <label className="form-check-label fw-semibold" htmlFor="saved-community-sharing">
+            {c.communityShareLabel}
+          </label>
+          <p className="small text-body-secondary mb-0">{c.communityShareHelp}</p>
+          {sharing.isError && (
+            <p className="small text-danger mt-2 mb-0" role="alert">
+              {sharing.error.message}
+            </p>
+          )}
+        </div>
+      )}
       {owner ? (
         <button type="button" className="btn btn-sm btn-outline-danger" onClick={remove} disabled={del.isPending}>
           {c.delete}

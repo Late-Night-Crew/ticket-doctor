@@ -11,6 +11,7 @@ export interface SavedEntry {
   /** The ticket's own id (never shared). */
   ticketId: string
   savedAt: string
+  communityShared?: boolean
 }
 
 const KEY = 'td.saved'
@@ -20,7 +21,10 @@ export function loadSaved(): SavedEntry[] {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown
     return Array.isArray(raw)
-      ? raw.filter((e): e is SavedEntry => typeof e?.id === 'string' && typeof e?.ticketId === 'string')
+      ? raw.filter(
+          (e): e is SavedEntry =>
+            typeof e?.id === 'string' && typeof e?.ticketId === 'string' && (e?.communityShared === undefined || typeof e.communityShared === 'boolean'),
+        )
       : []
   } catch {
     return []
@@ -42,6 +46,10 @@ export function rememberSaved(entry: SavedEntry) {
 
 export function forgetSaved(id: string) {
   store(loadSaved().filter((e) => e.id !== id))
+}
+
+export function setCommunityShared(id: string, communityShared: boolean) {
+  store(loadSaved().map((entry) => (entry.id === id ? { ...entry, communityShared } : entry)))
 }
 
 /** Drop entries the server no longer has (deleted, or kept past 90 days). */

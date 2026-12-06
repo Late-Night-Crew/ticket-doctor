@@ -29,7 +29,8 @@ The server needs the database. To run the frontend against it instead of the moc
 | `POST /api/wizard` | Builds a ticket from the rules |
 | `GET /api/results?league=&market=` | Track record, including the like-for-like group |
 | `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/me` | Admin sign-in, using an HttpOnly session cookie |
-| `POST /api/saved`, `GET /api/saved/:id`, `GET /api/saved?ids=`, `DELETE /api/saved/:id` | V2 saved tickets: save a snapshot, open it by its link, list a browser's tickets, delete (needs the ticket's own id) |
+| `POST /api/saved`, `GET /api/saved/:id`, `GET /api/saved?ids=`, `DELETE /api/saved/:id` | V2 saved tickets: save a snapshot, open it by its link, list a browser's tickets, delete (needs the ticket's own id); `community_share` is explicit opt-in |
+| `GET /api/features`, `GET /api/community?offset=0` | Public feature availability and paged anonymous tickets, with wins, losses and pending results |
 | `GET /api/admin/dashboard` | Match, ticket and suggestion counts, the last 10 import runs and the last 5 score checks |
 | `GET /api/admin/matches?view=awaiting\|recent&league=` | Games kicked off with no result yet, or finished in the last two weeks |
 | `PUT /api/admin/matches/:id/result` | Enter or correct a final score (FR-1.4) |
@@ -38,6 +39,7 @@ The server needs the database. To run the frontend against it instead of the moc
 | `GET /api/admin/calibration?source=backtest\|tickets&league=&market=&kind=picks\|suggestions&low=1` | Are the estimates right? Reliability bins, risk bands, and per-market skill against guessing the average |
 | `PUT /api/admin/me/password` | Change your own password (ends your other sessions) |
 | `GET /api/admin/thresholds` | The rule thresholds in use, with the SRS defaults |
+| `GET /api/admin/features`, `PUT /api/admin/features/:key` | List and toggle the registered feature flags |
 
 Every `/api/admin` route except login, logout and setup needs a signed-in admin. There is no public sign-up. The first admin is made at `/admin/setup` with the setup code; after that, admins add others on the Admins page. The CLI does the same:
 
@@ -47,6 +49,8 @@ ticketdoctor admin password joseph   # new password; signs the account out every
 ticketdoctor admin disable joseph    # or enable
 ticketdoctor admin list
 ```
+
+Anonymous community tickets are disabled by default. An admin can enable them at `/admin/features`. Only tickets explicitly opted in before any match kicks off are listed; owners can withdraw before kickoff. Public responses contain picks, fixtures and results, but no account or private ticket identifiers, odds, estimates or suggestions. A shared ticket is locked once a match starts and stays in the record until its normal expiry. Turning the flag off hides the feed and stops new opt-ins without deleting prior shares.
 
 `ticketdoctor backtest [--league epl] [--market OVER_2_5] [--include-low-confidence]` replays every finished match in kick-off order, rating each only from the games before it, and prints how the estimates compare with what happened. It only reads the database.
 
