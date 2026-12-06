@@ -70,5 +70,8 @@ func New(t *testing.T) *pgxpool.Pool {
 	if _, err := pool.Exec(ctx, `TRUNCATE league_profiles, saved_ticket_legs, saved_tickets, result_entries, users, suggestions, analysed_legs, team_profiles, matches, teams, import_runs RESTART IDENTITY CASCADE`); err != nil {
 		t.Fatalf("empty test database: %v", err)
 	}
+	if _, err := pool.Exec(ctx, `UPDATE feature_flags SET enabled = false`); err != nil {
+		t.Fatalf("reset feature flags: %v", err)
+	}
 	return pool
 }
