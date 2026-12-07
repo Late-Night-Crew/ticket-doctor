@@ -85,6 +85,9 @@ func TestCommunitySharingIsOptInAndLockedAtKickoff(t *testing.T) {
 		community.TotalShared != 1 || community.Pending != 1 || len(community.Tickets) != 1 {
 		t.Fatalf("community list: %d %+v", res.StatusCode, community)
 	}
+	if community.Tickets[0].Summary.RiskBand == "" || community.Tickets[0].Legs[0].RiskBand == "" {
+		t.Fatalf("community ticket is missing risk ratings: %+v", community.Tickets[0])
+	}
 	var older services.CommunityResponse
 	if res := call(t, a, "GET", "/api/community?offset=1", "", &older); res.StatusCode != 200 ||
 		older.TotalShared != 1 || len(older.Tickets) != 0 || older.HasMore {

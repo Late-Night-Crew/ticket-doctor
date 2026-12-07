@@ -68,14 +68,14 @@ describe('Bottom navigation (phones)', () => {
     )
     const nav = screen.getAllByRole('navigation', { name: 'Main' }).find((n) => n.classList.contains('td-bottomnav'))!
     const links = within(nav).getAllByRole('link')
-    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Check', 'Build', 'Record', 'Tickets', 'Community'])
+    expect(nav).toHaveClass('td-bottomnav--five')
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Create', 'Record', 'Community', 'Tickets'])
     expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
       'Home',
-      'Check a ticket',
-      'Build for me',
+      'Create a ticket',
       'Track record',
-      'My tickets',
       'Community',
+      'My tickets',
     ])
     for (const l of links) expect(l.getAttribute('aria-label')!.toLowerCase()).toContain(l.textContent!.toLowerCase())
   })

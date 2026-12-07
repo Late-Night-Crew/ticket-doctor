@@ -25,6 +25,7 @@ function summarise(legs: SavedLeg[]): SavedSummary {
   const s: SavedSummary = {
     legs: legs.length,
     settled: 0,
+    risk_band: 'low',
     original: { won: 0, lost: 0 },
     final: { won: 0, lost: 0 },
     pairs: { suggestion_won_pick_lost: 0, pick_won_suggestion_lost: 0, both_won: 0, both_lost: 0 },
@@ -32,6 +33,9 @@ function summarise(legs: SavedLeg[]): SavedSummary {
     final_ticket: 'pending',
   }
   for (const l of legs) {
+    if (l.final.risk_band === 'high' || (l.final.risk_band === 'medium' && s.risk_band === 'low')) {
+      s.risk_band = l.final.risk_band
+    }
     if (l.original.outcome === 'pending') continue
     s.settled++
     s.original[l.original.outcome]++
@@ -57,7 +61,7 @@ function demo(): SavedTicket {
       match_status: 'finished',
       score: { home: 0, away: 2 },
       original: { market: 'HOME_WIN', estimate: 0.38, risk_band: 'high', outcome: 'lost' },
-      final: { market: 'DC_X2', outcome: 'won' },
+      final: { market: 'DC_X2', risk_band: 'medium', outcome: 'won' },
       suggestions: [
         { market: 'DC_X2', estimate: 0.62, risk_band: 'medium', accepted: true, outcome: 'won' },
         { market: 'BTTS_NO', estimate: 0.55, risk_band: 'medium', accepted: false, outcome: 'won' },
@@ -68,7 +72,7 @@ function demo(): SavedTicket {
       match_status: 'finished',
       score: { home: 2, away: 1 },
       original: { market: 'OVER_1_5', estimate: 0.81, risk_band: 'low', outcome: 'won' },
-      final: { market: 'OVER_1_5', outcome: 'won' },
+      final: { market: 'OVER_1_5', risk_band: 'low', outcome: 'won' },
       suggestions: [],
     },
   ]
@@ -94,7 +98,7 @@ function live(): SavedTicket {
   const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
   const pick = (market: SavedLeg['final']['market'], estimate: number): Pick<SavedLeg, 'original' | 'final' | 'suggestions'> => ({
     original: { market, estimate, risk_band: 'low', outcome: 'pending' },
-    final: { market, outcome: 'pending' },
+    final: { market, risk_band: 'low', outcome: 'pending' },
     suggestions: [],
   })
   const legs: SavedLeg[] = [
@@ -154,7 +158,7 @@ export const savedHandlers = [
       match_status: 'scheduled',
       score: null,
       original: { market: l.market, odds: l.odds, estimate: l.estimate, risk_band: l.risk_band, outcome: 'pending' },
-      final: { market: l.market, outcome: 'pending' },
+      final: { market: l.market, risk_band: l.risk_band, outcome: 'pending' },
       suggestions: l.suggestions.map((s) => ({ market: s.market, estimate: s.estimate, risk_band: s.risk_band, accepted: false, outcome: 'pending' })),
     }))
     const now = new Date().toISOString()

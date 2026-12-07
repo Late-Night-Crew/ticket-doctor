@@ -1,15 +1,19 @@
+import { useState } from 'react'
 import type { CommunityTicket as Ticket } from '../api/types'
 import { useCommunityTickets, usePublicFeatures } from '../api/hooks'
 import { PageSpinner } from '../components/AppLayout'
 import { PageHeader } from '../components/PageHeader'
+import { RiskBadge } from '../components/RiskBadge'
 import { OutcomeBadge } from '../components/saved/Outcome'
 import { COPY } from '../config/copy'
 import { market } from '../config/markets'
 
 const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const PAGE_SIZE = 10
 
 export default function Community() {
   const c = COPY.community
+  const [page, setPage] = useState(1)
   const flags = usePublicFeatures()
   const tickets = useCommunityTickets(flags.data?.community_tickets === true)
 
@@ -45,13 +49,34 @@ export default function Community() {
   }
 
   const pages = tickets.data?.pages ?? []
+  const loadedTickets = pages.flatMap((page) => page.tickets)
+  const totalShared = pages.at(-1)?.total_shared ?? 0
+  const totalPages = Math.max(1, Math.ceil(totalShared / PAGE_SIZE))
+  const pageTickets = loadedTickets.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const results = {
-    tickets: pages.flatMap((page) => page.tickets),
-    totalShared: pages.at(-1)?.total_shared ?? 0,
+    tickets: pageTickets,
+    totalShared,
     won: pages.reduce((n, page) => n + page.won, 0),
     lost: pages.reduce((n, page) => n + page.lost, 0),
     pending: pages.reduce((n, page) => n + page.pending, 0),
   }
+  const goToPage = async (target: number) => {
+    if (target < 1 || target > totalPages || target === page || tickets.isFetchingNextPage) return
+    let loaded = loadedTickets.length
+    let hasMore = tickets.hasNextPage
+    while ((target - 1) * PAGE_SIZE >= loaded && hasMore) {
+      const result = await tickets.fetchNextPage()
+      const loadedPages = result.data?.pages
+      if (result.isError || !loadedPages) return
+      loaded = loadedPages.reduce((count, response) => count + response.tickets.length, 0)
+      hasMore = result.hasNextPage
+    }
+    if ((target - 1) * PAGE_SIZE < loaded || target === 1) setPage(target)
+  }
+  const visiblePageNumbers = Array.from({ length: Math.min(totalPages, 5) }, (_, index) => {
+    const first = Math.max(1, Math.min(page - 2, totalPages - 4))
+    return first + index
+  })
   return (
     <>
       <PageHeader eyebrow={c.eyebrow} title={c.title}>
@@ -59,7 +84,9 @@ export default function Community() {
       </PageHeader>
 
       <section aria-label="Community ticket totals">
-        <p className="small text-body-secondary">{c.sample(results.tickets.length, results.totalShared)}</p>
+        <p className="small text-body-secondary">
+          {c.sample(page, totalPages, results.tickets.length, results.totalShared, loadedTickets.length)}
+        </p>
         <div className="row g-2">
           <div className="col-4">
             <CountCard label={c.wins} count={results.won} />
@@ -71,6 +98,7 @@ export default function Community() {
             <CountCard label={c.pending} count={results.pending} />
           </div>
         </div>
+        <p className="small text-body-secondary mt-2 mb-0">{c.riskHelp}</p>
       </section>
 
       {results.tickets.length === 0 ? (
@@ -86,12 +114,34 @@ export default function Community() {
           ))}
         </ul>
       )}
-      {tickets.hasNextPage && (
-        <div className="text-center mt-4">
-          <button type="button" className="btn btn-outline-primary" onClick={() => void tickets.fetchNextPage()} disabled={tickets.isFetchingNextPage}>
-            {tickets.isFetchingNextPage ? c.loadingMore : c.more}
-          </button>
-        </div>
+      {totalPages > 1 && (
+        <nav className="mt-4" aria-label={c.pagination}>
+          <ul className="pagination justify-content-center flex-wrap mb-0">
+            <li className={`page-item${page === 1 ? ' disabled' : ''}`}>
+              <button type="button" className="page-link" onClick={() => void goToPage(page - 1)} disabled={page === 1 || tickets.isFetchingNextPage}>
+                {c.previous}
+              </button>
+            </li>
+            {visiblePageNumbers.map((pageNumber) => (
+              <li key={pageNumber} className={`page-item${pageNumber === page ? ' active' : ''}`}>
+                <button
+                  type="button"
+                  className="page-link"
+                  aria-current={pageNumber === page ? 'page' : undefined}
+                  onClick={() => void goToPage(pageNumber)}
+                  disabled={tickets.isFetchingNextPage}
+                >
+                  {pageNumber}
+                </button>
+              </li>
+            ))}
+            <li className={`page-item${page === totalPages ? ' disabled' : ''}`}>
+              <button type="button" className="page-link" onClick={() => void goToPage(page + 1)} disabled={page === totalPages || tickets.isFetchingNextPage}>
+                {tickets.isFetchingNextPage ? c.loadingMore : c.next}
+              </button>
+            </li>
+          </ul>
+        </nav>
       )}
       {tickets.isFetchNextPageError && (
         <p className="alert alert-danger mt-3" role="alert">
@@ -117,17 +167,22 @@ function CommunityTicket({ ticket }: { ticket: Ticket }) {
   const outcome = ticket.summary.outcome
   const title = `${c.anonymous} · ${date(ticket.created_at)}`
   return (
-    <article className="td-surface p-3" aria-label={title}>
-      <header className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-        <div>
-          <h2 className="h6 mb-1">{c.anonymous}</h2>
-          <p className="small text-body-secondary mb-0">
-            {date(ticket.created_at)} · {c.legs(ticket.summary.legs)} · {c.progress(ticket.summary.settled, ticket.summary.legs)}
-          </p>
+    <details className="td-surface td-community-ticket" aria-label={title}>
+      <summary className="p-3">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h2 className="h6 mb-1">{c.anonymous}</h2>
+            <p className="small text-body-secondary mb-0">
+              {date(ticket.created_at)} · {c.legs(ticket.summary.legs)} · {c.progress(ticket.summary.settled, ticket.summary.legs)}
+            </p>
+          </div>
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <RiskBadge band={ticket.summary.risk_band} />
+            <OutcomeBadge outcome={outcome} label={COPY.saved.ticketOutcome[outcome]} />
+          </div>
         </div>
-        <OutcomeBadge outcome={outcome} label={COPY.saved.ticketOutcome[outcome]} />
-      </header>
-      <ul className="list-unstyled mb-0 d-grid gap-2">
+      </summary>
+      <ul className="list-unstyled mb-0 d-grid gap-2 px-3 pb-3">
         {ticket.legs.map((leg) => (
           <li key={leg.fixture.id} className="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-2">
             <div>
@@ -137,12 +192,13 @@ function CommunityTicket({ ticket }: { ticket: Ticket }) {
               <div className="small text-body-secondary">{market(leg.market).short}</div>
             </div>
             <div className="d-flex align-items-center gap-2">
+              <RiskBadge band={leg.risk_band} />
               {leg.score && <span className="td-num fw-semibold">{leg.score.home}–{leg.score.away}</span>}
               <OutcomeBadge outcome={leg.outcome} label={COPY.saved.outcome[leg.outcome]} />
             </div>
           </li>
         ))}
       </ul>
-    </article>
+    </details>
   )
 }

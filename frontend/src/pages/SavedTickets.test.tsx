@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { http, HttpResponse } from 'msw'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
@@ -119,6 +120,55 @@ describe('Saved tickets (V2, FR-9)', () => {
     expect(screen.getByText('No one has shared a ticket yet. Shared tickets will appear here with their results.')).toBeInTheDocument()
   })
 
+  it('paginates and keeps community tickets collapsed with ticket and pick risk labels', async () => {
+    enableMockCommunityTickets()
+    const makeTicket = (index: number) => ({
+      created_at: new Date(Date.UTC(2026, 11, 7 - index)).toISOString(),
+      status: 'pending' as const,
+      summary: { legs: 1, settled: 0, risk_band: 'high' as const, outcome: 'pending' as const },
+      legs: [{
+        fixture: {
+          ...FIXTURES[0],
+          home: { ...FIXTURES[0].home, name: `Home ${index}` },
+          away: { ...FIXTURES[0].away, name: `Away ${index}` },
+        },
+        market: 'HOME_WIN' as const,
+        risk_band: 'high' as const,
+        outcome: 'pending' as const,
+        score: null,
+      }],
+    })
+    server.use(
+      http.get('*/api/community', ({ request }) => {
+        const offset = Number(new URL(request.url).searchParams.get('offset') ?? 0)
+        const all = Array.from({ length: 11 }, (_, i) => makeTicket(i))
+        const tickets = all.slice(offset, offset + 10)
+        return HttpResponse.json({
+          total_shared: all.length,
+          has_more: offset + tickets.length < all.length,
+          next_offset: offset + tickets.length,
+          won: 0,
+          lost: 0,
+          pending: tickets.length,
+          tickets,
+        })
+      }),
+    )
+    const user = userEvent.setup()
+    renderAt('/community')
+
+    expect(await screen.findByText('Home 0 v Away 0')).toBeInTheDocument()
+    const firstTicket = screen.getByText('Home 0 v Away 0').closest('details')
+    expect(firstTicket).not.toHaveAttribute('open')
+    expect(within(firstTicket!).getAllByText('High risk')).toHaveLength(2)
+    expect(screen.getByText('Page 1 of 2: showing 10 of 11 shared tickets, newest first. Outcome totals include 10 tickets loaded so far.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('Home 10 v Away 10')).toBeInTheDocument()
+    expect(screen.queryByText('Home 0 v Away 0')).not.toBeInTheDocument()
+    expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument()
+  })
+
   it('compares picks with suggestions side by side once played, misses included', async () => {
     renderAt(`/t/${DEMO_SAVED_ID}`)
     const [a] = FIXTURES
@@ -181,6 +231,7 @@ describe('Saved tickets (V2, FR-9)', () => {
     expect(own).toHaveTextContent('1 won')
     expect(own).toHaveTextContent('1 lost')
     expect(screen.getByRole('region', { name: 'Our suggestions' })).toHaveTextContent('2 won')
+    expect(screen.getByText('Medium risk')).toBeInTheDocument()
     await waitFor(() => expect(loadSaved().map((e) => e.id)).toEqual([DEMO_SAVED_ID]))
 
     await user.click(screen.getByRole('link', { name: /2 games/ }))

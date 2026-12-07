@@ -181,7 +181,7 @@ export interface SavedPick {
   market: MarketKey
   odds?: number | null
   estimate?: number
-  risk_band?: RiskBand
+  risk_band: RiskBand
   outcome: PickOutcome
 }
 
@@ -216,6 +216,7 @@ export interface PairCounts {
 export interface SavedSummary {
   legs: number
   settled: number
+  risk_band: RiskBand
   original: HitCount
   final: HitCount
   pairs: PairCounts
@@ -246,13 +247,13 @@ export interface PublicFeatures {
 }
 
 export interface CommunityTicket {
-  id: string
   created_at: string
   status: 'pending' | 'settled'
-  summary: { legs: number; settled: number; outcome: PickOutcome }
+  summary: { legs: number; settled: number; risk_band: RiskBand; outcome: PickOutcome }
   legs: {
     fixture: Fixture
     market: MarketKey
+    risk_band: RiskBand
     outcome: PickOutcome
     score: { home: number; away: number } | null
   }[]

@@ -99,16 +99,18 @@ type CommunityTicket struct {
 }
 
 type CommunityTicketStats struct {
-	Legs    int     `json:"legs"`
-	Settled int     `json:"settled"`
-	Outcome Outcome `json:"outcome"`
+	Legs     int     `json:"legs"`
+	Settled  int     `json:"settled"`
+	RiskBand string  `json:"risk_band"`
+	Outcome  Outcome `json:"outcome"`
 }
 
 type CommunityLeg struct {
-	Fixture Fixture `json:"fixture"`
-	Market  string  `json:"market"`
-	Outcome Outcome `json:"outcome"`
-	Score   *Score  `json:"score"`
+	Fixture  Fixture `json:"fixture"`
+	Market   string  `json:"market"`
+	RiskBand string  `json:"risk_band"`
+	Outcome  Outcome `json:"outcome"`
+	Score    *Score  `json:"score"`
 }
 
 type CommunityResponse struct {
@@ -130,7 +132,7 @@ func NewCommunityService(saved *SavedService, features *FeatureService) *Communi
 	return &CommunityService{saved: saved, features: features}
 }
 
-const communityPageSize = 50
+const communityPageSize = 10
 
 func (s *CommunityService) List(ctx context.Context, offset int32) (*CommunityResponse, error) {
 	if offset < 0 {
@@ -187,18 +189,20 @@ func publicTicket(ticket SavedTicket) CommunityTicket {
 		CreatedAt: ticket.CreatedAt,
 		Status:    ticket.Status,
 		Summary: CommunityTicketStats{
-			Legs:    ticket.Summary.Legs,
-			Settled: ticket.Summary.Settled,
-			Outcome: ticket.Summary.FinalTicket,
+			Legs:     ticket.Summary.Legs,
+			Settled:  ticket.Summary.Settled,
+			RiskBand: ticket.Summary.RiskBand,
+			Outcome:  ticket.Summary.FinalTicket,
 		},
 		Legs: make([]CommunityLeg, 0, len(ticket.Legs)),
 	}
 	for _, leg := range ticket.Legs {
 		out.Legs = append(out.Legs, CommunityLeg{
-			Fixture: leg.Fixture,
-			Market:  leg.Final.Market,
-			Outcome: leg.Final.Outcome,
-			Score:   leg.Score,
+			Fixture:  leg.Fixture,
+			Market:   leg.Final.Market,
+			RiskBand: leg.Final.RiskBand,
+			Outcome:  leg.Final.Outcome,
+			Score:    leg.Score,
 		})
 	}
 	return out

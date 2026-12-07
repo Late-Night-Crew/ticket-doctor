@@ -5,6 +5,7 @@ import { awaitingResult, useDeleteSaved, usePublicFeatures, useSavedTicket, useS
 import type { PairCounts, SavedLeg, SavedSummary, SavedTicket as Saved } from '../api/types'
 import { PageSpinner } from '../components/AppLayout'
 import { PageHeader } from '../components/PageHeader'
+import { RiskBadge } from '../components/RiskBadge'
 import { CopyLink } from '../components/saved/CopyLink'
 import { OutcomeBadge } from '../components/saved/Outcome'
 import { COPY } from '../config/copy'
@@ -46,7 +47,9 @@ export default function SavedTicket() {
           <span className={`badge ${t.status === 'settled' ? 'text-bg-primary' : 'text-bg-secondary'}`}>
             {t.status === 'settled' ? c.settled : c.pending}
           </span>
+          <RiskBadge band={t.summary.risk_band} />
           <span>{c.savedOn(day(t.updated_at))}</span>
+          <span className="visually-hidden">{c.ticketRiskHelp}</span>
         </span>
       </PageHeader>
 
@@ -277,6 +280,7 @@ function LegReview({ leg }: { leg: SavedLeg }) {
         <div>
           <div className="td-eyebrow mb-1">{c.finalPick}</div>
           <div className="fw-semibold">{pick(leg.final.market)}</div>
+          <RiskBadge band={leg.final.risk_band} />
           {swapped && <div className="small text-body-secondary">Swapped from your pick</div>}
           <OutcomeBadge outcome={leg.final.outcome} />
         </div>

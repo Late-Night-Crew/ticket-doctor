@@ -43,12 +43,24 @@ func TestSavedTicketLifecycle(t *testing.T) {
 	if leg.Fixture.ID != ac || leg.Original.Market != "HOME_WIN" || leg.Final.Market != swap.Market || leg.Original.Outcome != Pending {
 		t.Fatalf("first leg = %+v, want user's HOME_WIN kept and final %s", leg, swap.Market)
 	}
+	if leg.Final.RiskBand == "" || leg.Final.Estimate == 0 {
+		t.Fatalf("final pick risk was not preserved: %+v", leg.Final)
+	}
 	var accepted bool
 	for _, sg := range leg.Suggestions {
 		accepted = accepted || (sg.Market == swap.Market && sg.Accepted)
 	}
 	if len(leg.Suggestions) == 0 || !accepted {
 		t.Fatalf("suggestions shown = %+v, want the accepted swap among them", leg.Suggestions)
+	}
+	wantRisk := "low"
+	for _, l := range st.Legs {
+		if riskRank(l.Final.RiskBand) > riskRank(wantRisk) {
+			wantRisk = l.Final.RiskBand
+		}
+	}
+	if st.Summary.RiskBand != wantRisk {
+		t.Fatalf("ticket risk = %q, want highest leg risk %q", st.Summary.RiskBand, wantRisk)
 	}
 
 	// Editing the ticket afterwards doesn't change the snapshot.

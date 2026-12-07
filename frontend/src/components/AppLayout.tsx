@@ -16,6 +16,12 @@ const NAV = [
   { to: '/results', label: COPY.nav.results, short: COPY.nav.short.results, icon: IconChart, end: false },
   { to: '/tickets', label: COPY.nav.saved, short: COPY.nav.short.saved, icon: IconBookmark, end: false },
 ]
+const MOBILE_NAV = [
+  NAV[0],
+  { to: '/ticket', label: COPY.nav.create, short: COPY.nav.short.create, icon: IconTicket, end: false },
+  NAV[3],
+  NAV[4],
+]
 const COMMUNITY_NAV = { to: '/community', label: COPY.nav.community, short: COPY.nav.short.community, icon: IconUsers, end: false }
 
 export function AppLayout() {
@@ -24,6 +30,9 @@ export function AppLayout() {
   const features = usePublicFeatures()
   const legCount = ticket.legs.length
   const nav = features.data?.community_tickets ? [...NAV, COMMUNITY_NAV] : NAV
+  const mobileNav = features.data?.community_tickets
+    ? [MOBILE_NAV[0], MOBILE_NAV[1], MOBILE_NAV[2], COMMUNITY_NAV, MOBILE_NAV[3]]
+    : MOBILE_NAV
 
   return (
     <div className="td-app">
@@ -67,8 +76,8 @@ export function AppLayout() {
 
       <Footer />
 
-      <nav className={`td-bottomnav${nav.length > 5 ? ' td-bottomnav--six' : ''}`} aria-label="Main">
-        {nav.map(({ to, label, short, icon: Icon, end }) => (
+      <nav className={`td-bottomnav${mobileNav.length === 5 ? ' td-bottomnav--five' : ''}`} aria-label="Main">
+        {mobileNav.map(({ to, label, short, icon: Icon, end }) => (
           // Short visible label; the full one is what screen readers announce.
           <NavLink
             key={to}

@@ -84,6 +84,7 @@ type PairCounts struct {
 type SavedSummary struct {
 	Legs     int        `json:"legs"`
 	Settled  int        `json:"settled"`
+	RiskBand string     `json:"risk_band"`
 	Original HitCount   `json:"original"`
 	Final    HitCount   `json:"final"`
 	Pairs    PairCounts `json:"pairs"`
@@ -397,11 +398,18 @@ func savedLeg(r dbsqlc.ListSavedLegsRow) (SavedLeg, error) {
 		Fixture:     fixture(r.MatchID, r.LeagueID, r.Kickoff, r.HomeID, r.HomeName, r.HomeForm, r.AwayID, r.AwayName, r.AwayForm),
 		MatchStatus: r.Status,
 		Original:    SavedPick{Market: r.OriginalMarket, Odds: r.OriginalOdds, Estimate: r.OriginalEstimate, RiskBand: r.OriginalBand},
-		Final:       SavedPick{Market: r.FinalMarket},
+		Final:       SavedPick{Market: r.FinalMarket, Estimate: r.OriginalEstimate, RiskBand: r.OriginalBand},
 		Suggestions: []SavedSuggestion{},
 	}
 	if err := json.Unmarshal(r.Suggestions, &l.Suggestions); err != nil {
 		return l, fmt.Errorf("saved suggestions: %w", err)
+	}
+	for _, suggestion := range l.Suggestions {
+		if suggestion.Accepted && suggestion.Market == l.Final.Market {
+			l.Final.Estimate = suggestion.Estimate
+			l.Final.RiskBand = suggestion.RiskBand
+			break
+		}
 	}
 	finished := r.Status == "finished" && r.HomeGoals != nil && r.AwayGoals != nil
 	if finished {
@@ -449,6 +457,9 @@ func summarise(legs []SavedLeg) SavedSummary {
 		}
 	}
 	for _, l := range legs {
+		if riskRank(l.Final.RiskBand) > riskRank(sum.RiskBand) {
+			sum.RiskBand = l.Final.RiskBand
+		}
 		if l.Original.Outcome == Pending {
 			continue
 		}
@@ -479,6 +490,19 @@ func summarise(legs []SavedLeg) SavedSummary {
 	}
 	sum.OriginalTicket, sum.FinalTicket = ticket(sum.Original), ticket(sum.Final)
 	return sum
+}
+
+func riskRank(band string) int {
+	switch band {
+	case "low":
+		return 1
+	case "medium":
+		return 2
+	case "high":
+		return 3
+	default:
+		return 0
+	}
 }
 
 // newSavedID is 128 random bits: the private link, so it must not be guessable.

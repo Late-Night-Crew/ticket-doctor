@@ -4,6 +4,7 @@ import { useSavedList } from '../api/hooks'
 import type { HitCount, PairCounts, SavedTicket } from '../api/types'
 import { PageSpinner } from '../components/AppLayout'
 import { PageHeader } from '../components/PageHeader'
+import { RiskBadge } from '../components/RiskBadge'
 import { RecordCard } from '../components/results/RecordCard'
 import { OutcomeBadge } from '../components/saved/Outcome'
 import { COPY } from '../config/copy'
@@ -73,6 +74,9 @@ function TicketRow({ ticket: t }: { ticket: SavedTicket }) {
         </div>
         <div className="small text-body-secondary">
           {t.community_shared && <span className="badge text-bg-info me-2">{c.communityShared}</span>}
+          <RiskBadge band={s.risk_band} />
+          <span className="visually-hidden"> {c.ticketRiskHelp}</span>
+          {' · '}
           {s.settled > 0 && <span className="td-num fw-semibold text-body">{c.gamesWon(s.final.won, s.legs)}</span>}
           {s.settled > 0 && s.settled < s.legs && ' · '}
           {s.settled < s.legs && c.legsSettled(s.settled, s.legs)}
