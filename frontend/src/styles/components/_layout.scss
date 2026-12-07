@@ -65,6 +65,15 @@
   border-top: 1px solid var(--td-line);
   padding-bottom: env(safe-area-inset-bottom);
 
+  &.td-bottomnav--six {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+    a {
+      font-size: 0.68rem;
+      min-width: 0;
+    }
+  }
+
   a {
     display: flex;
     flex-direction: column;
@@ -79,10 +88,6 @@
     svg {
       width: 1.35rem;
       height: 1.35rem;
-    }
-
-    &.td-bottomnav--six {
-      grid-template-columns: repeat(6, 1fr);
     }
 
     &.active {
