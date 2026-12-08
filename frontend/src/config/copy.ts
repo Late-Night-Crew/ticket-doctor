@@ -14,7 +14,7 @@ export const COPY = {
     saved: 'My tickets',
     community: 'Community',
     glossary: 'Glossary',
-    /** Phone bottom nav: five items must fit on one line each. Each is part of its full label (WCAG 2.5.3). */
+    /** Phone bottom nav labels stay short enough to fit on one line (WCAG 2.5.3). */
     short: {
       home: 'Home',
       build: 'Check',

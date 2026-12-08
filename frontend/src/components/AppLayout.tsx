@@ -19,6 +19,7 @@ const NAV = [
 const MOBILE_NAV = [
   NAV[0],
   { to: '/ticket', label: COPY.nav.create, short: COPY.nav.short.create, icon: IconTicket, end: false },
+  NAV[2],
   NAV[3],
   NAV[4],
 ]
@@ -31,7 +32,7 @@ export function AppLayout() {
   const legCount = ticket.legs.length
   const nav = features.data?.community_tickets ? [...NAV, COMMUNITY_NAV] : NAV
   const mobileNav = features.data?.community_tickets
-    ? [MOBILE_NAV[0], MOBILE_NAV[1], MOBILE_NAV[2], COMMUNITY_NAV, MOBILE_NAV[3]]
+    ? [MOBILE_NAV[0], MOBILE_NAV[1], MOBILE_NAV[2], MOBILE_NAV[3], COMMUNITY_NAV, MOBILE_NAV[4]]
     : MOBILE_NAV
 
   return (
@@ -76,7 +77,7 @@ export function AppLayout() {
 
       <Footer />
 
-      <nav className={`td-bottomnav${mobileNav.length === 5 ? ' td-bottomnav--five' : ''}`} aria-label="Main">
+      <nav className={`td-bottomnav${mobileNav.length === 6 ? ' td-bottomnav--six' : ''}`} aria-label="Main">
         {mobileNav.map(({ to, label, short, icon: Icon, end }) => (
           // Short visible label; the full one is what screen readers announce.
           <NavLink

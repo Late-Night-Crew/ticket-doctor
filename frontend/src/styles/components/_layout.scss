@@ -60,16 +60,18 @@
   z-index: $zindex-fixed;
   height: var(--td-nav-height);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--td-surface);
   border-top: 1px solid var(--td-line);
   padding-bottom: env(safe-area-inset-bottom);
 
-  &.td-bottomnav--five {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+  &.td-bottomnav--six {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
 
     a {
       min-width: 0;
+      font-size: 0.68rem;
+      white-space: nowrap;
     }
   }
 
@@ -103,11 +105,6 @@
         content: '';
       }
 
-      .position-relative {
-        padding: 0.25rem 0.65rem;
-        border-radius: 999px;
-        background: var(--td-brand-soft);
-      }
     }
   }
 

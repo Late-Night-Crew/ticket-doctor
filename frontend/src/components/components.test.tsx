@@ -54,7 +54,7 @@ describe('Footer (RG-4)', () => {
 })
 
 describe('Bottom navigation (phones)', () => {
-  it('shows community only when enabled and announces full names', () => {
+  it('shows the six mobile destinations when community is enabled and announces full names', () => {
     const client = new QueryClient()
     client.setQueryData(['features'], { community_tickets: true })
     render(
@@ -68,15 +68,30 @@ describe('Bottom navigation (phones)', () => {
     )
     const nav = screen.getAllByRole('navigation', { name: 'Main' }).find((n) => n.classList.contains('td-bottomnav'))!
     const links = within(nav).getAllByRole('link')
-    expect(nav).toHaveClass('td-bottomnav--five')
-    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Create', 'Record', 'Community', 'Tickets'])
+    expect(nav).toHaveClass('td-bottomnav--six')
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Create', 'Build', 'Record', 'Community', 'Tickets'])
     expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
       'Home',
       'Create a ticket',
+      'Build for me',
       'Track record',
       'Community',
       'My tickets',
     ])
     for (const l of links) expect(l.getAttribute('aria-label')!.toLowerCase()).toContain(l.textContent!.toLowerCase())
+  })
+
+  it('keeps the build link when community is disabled', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <TicketProvider>
+            <AppLayout />
+          </TicketProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    const nav = screen.getAllByRole('navigation', { name: 'Main' }).find((n) => n.classList.contains('td-bottomnav'))!
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Home', 'Create', 'Build', 'Record', 'Tickets'])
   })
 })
