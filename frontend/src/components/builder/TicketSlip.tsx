@@ -9,10 +9,12 @@ interface Props {
   dispatch: React.Dispatch<TicketAction>
   onEdit: (leg: DraftLeg) => void
   onAnalyse: () => void
+  survivalMode?: boolean
+  survivalThreshold?: number | null
 }
 
 /** The legs on the ticket, with odds editing and the Analyse action. */
-export function TicketSlip({ legs, dispatch, onEdit, onAnalyse }: Props) {
+export function TicketSlip({ legs, dispatch, onEdit, onAnalyse, survivalMode, survivalThreshold }: Props) {
   const s = COPY.builder.slip
 
   function clear() {
@@ -22,9 +24,15 @@ export function TicketSlip({ legs, dispatch, onEdit, onAnalyse }: Props) {
   return (
     <div className="td-slip">
       <div className="d-flex justify-content-between align-items-baseline mb-2">
-        <h2 className="h6 mb-0">{s.title}</h2>
+        <div className="d-flex align-items-center gap-2">
+          <h2 className="h6 mb-0">{s.title}</h2>
+          {survivalMode && <span className="badge text-bg-danger">High risk · Survival Mode</span>}
+        </div>
         <span className="small text-body-secondary td-num">{s.count(legs.length, RULES.maxLegs)}</span>
       </div>
+      {survivalMode && (
+        <p className="small text-body-secondary mb-2">Provider cashout threshold: {survivalThreshold ?? 5} games</p>
+      )}
 
       {legs.length === 0 ? (
         <p className="small text-body-secondary mb-0">{s.empty}</p>

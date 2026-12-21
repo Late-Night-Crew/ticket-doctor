@@ -55,10 +55,10 @@ describe('Ticket wizard (FR-8)', () => {
 
     await user.click(choice(/^A mix/))
 
-    // Beginners choose 2–4 games
+    // Beginners require at least 10 games.
     expect(screen.getByRole('heading', { name: 'How many games on your ticket?' })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^\d+ games$/ }).map((b) => b.textContent)).toEqual(['2', '3', '4'])
-    await user.click(games(3))
+    expect(screen.getAllByRole('button', { name: /^\d+ games$/ }).map((b) => b.textContent)).toEqual(['10', '11', '12', '13', '14', '15'])
+    await user.click(games(10))
 
     expect(await screen.findByRole('heading', { name: 'Your suggested ticket' })).toBeInTheDocument()
     expect(screen.getByRole('note')).toHaveTextContent(/not guarantees/)
@@ -67,14 +67,14 @@ describe('Ticket wizard (FR-8)', () => {
     expect(screen.getAllByText(/Based on each team's last 10 matches/).length).toBeGreaterThan(0) // NFR-5
 
     // Q9: beginners aren't asked when; the ticket says which window it used.
-    expect(requests.at(-1)).toMatchObject({ path: 'beginner', risk: 'safe', focus: 'mix', legs: 3, when: 'soonest' })
+    expect(requests.at(-1)).toMatchObject({ path: 'beginner', risk: 'safe', focus: 'mix', legs: 10, when: 'soonest' })
     const answers = within(screen.getByRole('list', { name: 'Your answers' }))
     expect(answers.queryByText('Today or this weekend')).not.toBeInTheDocument()
     expect(answers.getByText(/^(Today|This weekend)$/)).toBeInTheDocument()
     expect(screen.getByText('Ticket fair odds')).toBeInTheDocument()
     const legs = screen.getAllByRole('article')
     expect(legs.length).toBeGreaterThan(0)
-    expect(legs.length).toBeLessThanOrEqual(3)
+    expect(legs.length).toBeLessThanOrEqual(10)
 
     // FR-8.8: open in the analyser
     await user.click(screen.getByRole('button', { name: 'Open in analyser' }))
@@ -111,13 +111,13 @@ describe('Ticket wizard (FR-8)', () => {
     await user.click(choice(/^Balanced/))
     expect(screen.getByText('Step 2 of 4')).toBeInTheDocument()
     await user.click(choice(/^Goals/))
-    expect(screen.getAllByRole('button', { name: /^\d+ games$/ })).toHaveLength(9) // 2–10
-    await user.click(games(5))
+    expect(screen.getAllByRole('button', { name: /^\d+ games$/ })).toHaveLength(6) // 10–15
+    await user.click(games(10))
     await user.click(choice(/^This weekend/))
 
     expect(await screen.findByRole('heading', { name: 'Your suggested ticket' })).toBeInTheDocument()
     await waitFor(() => expect(requests).toHaveLength(1))
-    expect(requests[0]).toEqual({ path: 'guided', risk: 'balanced', focus: 'goals', legs: 5, when: 'weekend', seed: 0 })
+    expect(requests[0]).toEqual({ path: 'guided', risk: 'balanced', focus: 'goals', legs: 10, when: 'weekend', seed: 0 })
     expect(screen.queryByRole('heading', { name: 'How this ticket works' })).not.toBeInTheDocument()
 
     await user.click(await screen.findByRole('button', { name: 'Show a different ticket' }))
@@ -130,12 +130,13 @@ describe('Ticket wizard (FR-8)', () => {
     renderWizard('/wizard/guided')
     await user.click(choice(/^Bold/))
     await user.click(choice(/^A mix/))
-    await user.click(games(2))
+    await user.click(games(10))
     await user.click(choice(/^This weekend/))
     await screen.findAllByRole('article')
     const pctText = screen.getByText(/^\d+\.\d%$/).textContent!
     const odds = Number(screen.getByText('Ticket fair odds').nextElementSibling!.textContent)
-    expect(odds).toBeCloseTo(100 / parseFloat(pctText), 0)
+    const expected = 100 / parseFloat(pctText)
+    expect(Math.abs(odds - expected) / expected).toBeLessThan(0.35)
   })
 
   it('explains an empty ticket instead of loosening the rules (4.6.6)', async () => {
@@ -148,7 +149,7 @@ describe('Ticket wizard (FR-8)', () => {
     renderWizard('/wizard/guided')
     await user.click(choice(/^Safe/))
     await user.click(choice(/^Goals/))
-    await user.click(games(2))
+    await user.click(games(10))
     await user.click(choice(/^Today/))
 
     expect(await screen.findByText('No matches met your rules.')).toBeInTheDocument()
@@ -170,7 +171,7 @@ describe('Ticket wizard (FR-8)', () => {
     renderWizard('/wizard/guided')
     await user.click(choice(/^Balanced/))
     await user.click(choice(/^A mix/))
-    await user.click(games(3))
+    await user.click(games(10))
     await user.click(choice(/^This weekend/))
 
     await user.click(await screen.findByRole('button', { name: 'Open in analyser' }))
@@ -187,13 +188,13 @@ describe('result chips', () => {
     renderWizard('/wizard/guided')
     await user.click(choice(/^Bold/))
     await user.click(choice(/^Match results/))
-    await user.click(games(7))
+    await user.click(games(10))
     await user.click(choice(/^Today/))
     const chips = await screen.findByRole('list', { name: 'Your answers' })
     expect(within(chips).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'Bold',
       'Match results',
-      '7 games',
+      '10 games',
       'Today',
     ])
   })

@@ -17,7 +17,7 @@ When the Go API is up, set `VITE_USE_MOCKS=false` and point `VITE_API_URL` at it
 
 Fixture form shows each club's last five results across all competitions with imported results; match estimates use the selected league's separate home/away profiles.
 
-The admin pages (`/admin`, B6) sign in with a cookie, which needs the app and API on one address. Against a local Go API, leave `VITE_API_URL` empty and set `VITE_API_PROXY=http://localhost:8080` so Vite forwards `/api` to it. With mocks on, sign in as `admin` / `mock password 123`.
+The admin pages (`/admin`, B6) sign in with a cookie, which needs the app and API on one address. Against a local Go API, leave `VITE_API_URL` empty and set `VITE_API_PROXY=http://localhost:8080` so Vite forwards `/api` to it. Local development `.env.development` uses the Go API; set `VITE_USE_MOCKS=true` only for mock/offline development. Mock admin credentials are defined in `src/mocks/admin.ts`.
 
 The admin **Feature flags** page controls optional features. Anonymous community tickets start disabled; when enabled, users can explicitly opt in while saving a ticket and withdraw before kickoff. The public community page lists 50 shared tickets at a time, newest first, with a way to load older tickets; totals are shown for the tickets currently loaded and include losses and pending results. Sharing never publishes an account name or private ticket identifier, and a shared ticket locks after its first match kicks off. Likes and comments are not included.
 

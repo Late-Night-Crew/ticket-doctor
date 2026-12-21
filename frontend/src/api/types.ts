@@ -244,11 +244,13 @@ export interface SavedTicket {
 
 export interface PublicFeatures {
   community_tickets: boolean
+  survival_mode: boolean
 }
 
 export interface CommunityTicket {
   created_at: string
   status: 'pending' | 'settled'
+  survival_mode?: boolean
   summary: { legs: number; settled: number; risk_band: RiskBand; outcome: PickOutcome }
   legs: {
     fixture: Fixture

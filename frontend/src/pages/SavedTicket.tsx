@@ -48,6 +48,9 @@ export default function SavedTicket() {
             {t.status === 'settled' ? c.settled : c.pending}
           </span>
           <RiskBadge band={t.summary.risk_band} />
+          {survivalModeFor(ownerOf(t.id)?.ticketId) && (
+            <span className="badge text-bg-danger">High risk · Survival Mode</span>
+          )}
           <span>{c.savedOn(day(t.updated_at))}</span>
           <span className="visually-hidden">{c.ticketRiskHelp}</span>
         </span>
@@ -97,6 +100,15 @@ function HowFarResult({ legs }: { legs: SavedLeg[] }) {
       {allWon ? c.allWon : actual.ended ? c.gotThrough(actual.survived) : c.soFar(actual.survived)}
     </p>
   )
+}
+
+function survivalModeFor(ticketId: string | undefined) {
+  if (!ticketId) return false
+  try {
+    return sessionStorage.getItem(`td.survival.${ticketId}`) !== null
+  } catch {
+    return false
+  }
 }
 
 function TicketOutcomes({ summary: s, legs, checkedAt }: { summary: SavedSummary; legs: SavedLeg[]; checkedAt: string | null }) {

@@ -178,6 +178,9 @@ function CommunityTicket({ ticket }: { ticket: Ticket }) {
           </div>
           <div className="d-flex flex-wrap align-items-center gap-2">
             <RiskBadge band={ticket.summary.risk_band} />
+            {ticket.survival_mode && (
+              <span className="badge text-bg-danger">High risk · Survival Mode</span>
+            )}
             <OutcomeBadge outcome={outcome} label={COPY.saved.ticketOutcome[outcome]} />
           </div>
         </div>

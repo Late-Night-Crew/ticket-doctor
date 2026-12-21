@@ -25,6 +25,8 @@ export interface TicketState {
   swaps: AcceptedSwap[]
   /** Combined probability before the first accepted swap (FR-6.2). */
   baseline: number | null
+  survivalMode?: boolean
+  survivalThreshold?: number | null
 }
 
 export type TicketAction =
@@ -35,6 +37,7 @@ export type TicketAction =
   | { type: 'load'; origin: TicketOrigin; legs: DraftLeg[] }
   | { type: 'acceptSwap'; matchId: string; suggestionId: string; market: MarketKey; baseline: number }
   | { type: 'undoSwap'; matchId: string }
+  | { type: 'setSurvival'; enabled: boolean; threshold?: number }
   | { type: 'clear' }
 
 export const TICKET_STORAGE_KEY = 'td.ticket'
@@ -46,7 +49,7 @@ function newId(): string {
 }
 
 export function emptyTicket(): TicketState {
-  return { ticketId: newId(), origin: 'manual', legs: [], swaps: [], baseline: null }
+  return { ticketId: newId(), origin: 'manual', legs: [], swaps: [], baseline: null, survivalMode: false, survivalThreshold: null }
 }
 
 /** Manual edits change the ticket itself, so "before swaps" no longer applies. */
@@ -111,6 +114,12 @@ export function ticketReducer(state: TicketState, action: TicketAction): TicketS
         legs: state.legs.map((l) => (l.fixture.id === action.matchId ? { ...l, market: swap.from, odds: swap.fromOdds } : l)),
       }
     }
+    case 'setSurvival':
+      return {
+        ...state,
+        survivalMode: action.enabled,
+        survivalThreshold: action.enabled ? (action.threshold ?? 5) : null,
+      }
     case 'load':
       return { ...emptyTicket(), origin: action.origin, legs: action.legs.slice(0, RULES.maxLegs) }
     case 'clear':
@@ -130,6 +139,8 @@ export function loadInitial(): TicketState {
           legs: parsed.legs,
           swaps: Array.isArray(parsed.swaps) ? parsed.swaps : [],
           baseline: typeof parsed.baseline === 'number' ? parsed.baseline : null,
+          survivalMode: parsed.survivalMode === true,
+          survivalThreshold: typeof parsed.survivalThreshold === 'number' ? parsed.survivalThreshold : null,
         }
       }
     }

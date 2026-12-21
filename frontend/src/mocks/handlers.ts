@@ -37,7 +37,10 @@ let legSeq = 0
 export const handlers = [
   ...adminHandlers,
   ...savedHandlers,
-  http.get(`${API}/features`, () => HttpResponse.json({ community_tickets: mockFeatureEnabled('community_tickets') })),
+  http.get(`${API}/features`, () => HttpResponse.json({
+    community_tickets: mockFeatureEnabled('community_tickets'),
+    survival_mode: mockFeatureEnabled('survival_mode'),
+  })),
   http.get(`${API}/community`, () => {
     if (!mockFeatureEnabled('community_tickets')) return problem(404, 'Community tickets are not available.')
     return HttpResponse.json({ total_shared: 0, has_more: false, next_offset: 0, won: 0, lost: 0, pending: 0, tickets: [] })

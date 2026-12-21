@@ -10,6 +10,12 @@ export function TicketProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       sessionStorage.setItem(TICKET_STORAGE_KEY, JSON.stringify(ticket))
+      const key = `td.survival.${ticket.ticketId}`
+      if (ticket.survivalMode) {
+        sessionStorage.setItem(key, JSON.stringify({ threshold: ticket.survivalThreshold }))
+      } else {
+        sessionStorage.removeItem(key)
+      }
     } catch {
       /* ignore */
     }

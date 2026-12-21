@@ -52,11 +52,24 @@ export default function Builder() {
   }
 
   function analyse() {
+    if (ticket.survivalMode && ticket.legs.length < 10) {
+      window.alert('Survival Mode requires at least 10 games.')
+      return
+    }
     setSlipOpen(false)
     navigate('/ticket/analysis')
   }
 
-  const slip = <TicketSlip legs={ticket.legs} dispatch={dispatch} onEdit={edit} onAnalyse={analyse} />
+  const slip = (
+    <TicketSlip
+      legs={ticket.legs}
+      dispatch={dispatch}
+      onEdit={edit}
+      onAnalyse={analyse}
+      survivalMode={ticket.survivalMode}
+      survivalThreshold={ticket.survivalThreshold}
+    />
+  )
 
   return (
     <div className="td-builder">

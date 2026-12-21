@@ -29,7 +29,10 @@ func (h *Handler) list(c fiber.Ctx) error {
 	if err != nil {
 		return apierr.From(err)
 	}
-	return c.JSON(fiber.Map{"community_tickets": featureEnabled(flags, services.CommunityTickets)})
+	return c.JSON(fiber.Map{
+		"community_tickets": featureEnabled(flags, services.CommunityTickets),
+		"survival_mode":     featureEnabled(flags, services.SurvivalMode),
+	})
 }
 
 func (h *Handler) communityList(c fiber.Ctx) error {

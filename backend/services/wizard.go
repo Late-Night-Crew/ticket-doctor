@@ -13,9 +13,9 @@ import (
 
 // Wizard limits (SRS FR-8 and addendum A3).
 const (
-	WizardMinLegs         = 2
-	WizardMaxLegs         = 10
-	WizardBeginnerMaxLegs = 4
+	WizardMinLegs         = 10
+	WizardMaxLegs         = 15
+	WizardBeginnerMaxLegs = 15
 )
 
 type WizardRequest struct {

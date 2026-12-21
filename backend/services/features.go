@@ -13,6 +13,7 @@ import (
 )
 
 const CommunityTickets = "community_tickets"
+const SurvivalMode = "survival_mode"
 
 type FeatureFlag struct {
 	Key         string `json:"key"`
@@ -26,6 +27,11 @@ var featureCatalog = []FeatureFlag{
 		Key:         CommunityTickets,
 		Label:       "Anonymous community tickets",
 		Description: "Allow people to opt in to sharing their picks and results anonymously in the public community feed.",
+	},
+	{
+		Key:         SurvivalMode,
+		Label:       "Survival Mode",
+		Description: "Enable high-risk Survival Mode ticket building and threshold tracking.",
 	},
 }
 

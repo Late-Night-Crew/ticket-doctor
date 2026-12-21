@@ -25,10 +25,9 @@ export const RULES = {
   maxLegs: 15,
   wizard: {
     boldFloor: 0.35,
-    minLegs: 2,
-    maxLegs: 10,
-    /** Beginners choose 2–4 games, keeping first tickets short. */
-    beginnerMaxLegs: 4,
+    minLegs: 10,
+    maxLegs: 15,
+    beginnerMaxLegs: 15,
   },
   results: {
     /** Below this many settled legs, a hit rate is flagged as a small sample. */

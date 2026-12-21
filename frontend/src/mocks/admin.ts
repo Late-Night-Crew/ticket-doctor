@@ -1,6 +1,6 @@
 /**
  * Mock admin API (B6), for development without the Go API and for tests.
- * Sign in as "admin" with the password "mock password 123". The real API keeps
+ * Sign in as "joseph" with the password "TdAdmin-2026-Joseph!". The real API keeps
  * the session in an HttpOnly cookie; here it's a flag in memory.
  */
 import { delay, http, HttpResponse } from 'msw'
@@ -8,7 +8,7 @@ import type { Admin, AdminAccount, AdminMatch, Calibration, Dashboard, FeatureFl
 import { RULES } from '../config/rules'
 
 const API = '*/api/admin'
-export const MOCK_ADMIN = { username: 'admin', password: 'mock password 123' }
+export const MOCK_ADMIN = { username: 'joseph', password: 'TdAdmin-2026-Joseph!' }
 /** With setupOpen(true), /admin/setup takes this code (and no accounts exist). */
 export const MOCK_SETUP_CODE = 'mock setup code 123'
 
@@ -40,6 +40,12 @@ const seedFeatureFlags = (): FeatureFlag[] => [
     key: 'community_tickets',
     label: 'Anonymous community tickets',
     description: 'Allow people to opt in to sharing their picks and results anonymously in the public community feed.',
+    enabled: false,
+  },
+  {
+    key: 'survival_mode',
+    label: 'Survival Mode',
+    description: 'Enable high-risk Survival Mode ticket building and threshold tracking.',
     enabled: false,
   },
 ]

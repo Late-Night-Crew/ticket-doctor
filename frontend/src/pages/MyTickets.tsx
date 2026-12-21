@@ -66,6 +66,15 @@ export default function MyTickets() {
 function TicketRow({ ticket: t }: { ticket: SavedTicket }) {
   const c = COPY.saved
   const s = t.summary
+  const owner = loadSaved().find((entry) => entry.id === t.id)
+  const survivalMode = (() => {
+    if (!owner) return false
+    try {
+      return sessionStorage.getItem(`td.survival.${owner.ticketId}`) !== null
+    } catch {
+      return false
+    }
+  })()
   return (
     <Link to={`/t/${t.id}`} className="td-surface p-3 d-flex flex-wrap align-items-center gap-2 text-decoration-none td-saved-row">
       <div className="flex-grow-1">
@@ -74,6 +83,7 @@ function TicketRow({ ticket: t }: { ticket: SavedTicket }) {
         </div>
         <div className="small text-body-secondary">
           {t.community_shared && <span className="badge text-bg-info me-2">{c.communityShared}</span>}
+          {survivalMode && <span className="badge text-bg-danger me-2">High risk · Survival Mode</span>}
           <RiskBadge band={s.risk_band} />
           <span className="visually-hidden"> {c.ticketRiskHelp}</span>
           {' · '}

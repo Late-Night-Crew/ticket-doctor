@@ -1,11 +1,13 @@
 import { Link } from 'react-router'
-import { IconTicket, IconWand } from '../../components/Icons'
+import { usePublicFeatures } from '../../api/hooks'
+import { IconAlert, IconTicket, IconWand } from '../../components/Icons'
 import { PageHeader } from '../../components/PageHeader'
 import { COPY } from '../../config/copy'
 
 /** Two paths into the wizard (FR-8.1). */
 export default function WizardEntry() {
   const w = COPY.wizard
+  const features = usePublicFeatures()
   return (
     <>
       <PageHeader eyebrow={w.eyebrow} title={w.entryTitle}>
@@ -26,6 +28,20 @@ export default function WizardEntry() {
             <p className="mb-0 text-body-secondary small">{w.paths.guided.body}</p>
           </Link>
         </div>
+        {features.data?.survival_mode && (
+          <div className="col-12">
+            <Link to="survival" className="td-surface td-path-card h-100 border border-danger">
+              <div className="d-flex align-items-center gap-2 mb-2">
+                <IconAlert width={28} height={28} style={{ color: 'var(--bs-danger)' }} />
+                <span className="badge text-bg-danger">NEW</span>
+              </div>
+              <h2>Survival Mode</h2>
+              <p className="mb-0 text-body-secondary small">
+                High risk, high reward. Create a 10-game ticket and choose a provider cashout threshold.
+              </p>
+            </Link>
+          </div>
+        )}
       </div>
     </>
   )

@@ -14,10 +14,11 @@ interface Props {
   request: WizardRequest
   onRegenerate: () => void
   onChangeAnswers: () => void
+  survival?: { threshold: number }
 }
 
 /** The generated ticket (FR-8.5–8.9). */
-export function WizardResult({ request, onRegenerate, onChangeAnswers }: Props) {
+export function WizardResult({ request, onRegenerate, onChangeAnswers, survival }: Props) {
   const r = COPY.wizard.result
   const w = COPY.wizard
   const navigate = useNavigate()
@@ -43,6 +44,7 @@ export function WizardResult({ request, onRegenerate, onChangeAnswers }: Props) 
       origin: 'wizard',
       legs: result.data.legs.map((l) => ({ fixture: l.fixture, market: l.market, odds: null })),
     })
+    if (survival) dispatch({ type: 'setSurvival', enabled: true, threshold: survival.threshold })
     navigate('/ticket/analysis')
   }
 
@@ -55,6 +57,9 @@ export function WizardResult({ request, onRegenerate, onChangeAnswers }: Props) 
         {r.title}
       </h1>
       <ul className="td-answers list-unstyled mb-3" aria-label="Your answers">
+        {survival && (
+          <li><span className="badge text-bg-danger me-2">High risk · Survival Mode</span>Threshold: {survival.threshold} games</li>
+        )}
         {answers.map((a) => (
           <li key={a}>{a}</li>
         ))}
