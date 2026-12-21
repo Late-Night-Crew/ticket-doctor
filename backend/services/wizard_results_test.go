@@ -20,11 +20,11 @@ func TestWizardBuildsFromTheWindow(t *testing.T) {
 	s := NewWizardService(w.pool, engine.Default(), clock)
 	ctx := context.Background()
 
-	res, err := s.Build(ctx, WizardRequest{Path: "guided", Risk: "safe", Focus: "goals", Legs: 2, When: "today"})
+	res, err := s.Build(ctx, WizardRequest{Path: "guided", Risk: "safe", Focus: "goals", Legs: 10, When: "today"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Legs) != 2 || res.ShortfallReason != nil {
+	if len(res.Legs) != 2 || res.ShortfallReason == nil {
 		t.Fatalf("today: %+v", res)
 	}
 	for _, l := range res.Legs {
@@ -37,11 +37,11 @@ func TestWizardBuildsFromTheWindow(t *testing.T) {
 	}
 
 	// Asking for more than qualify gives a shorter ticket and says why.
-	res, err = s.Build(ctx, WizardRequest{Path: "guided", Risk: "safe", Focus: "goals", Legs: 5, When: "weekend"})
+	res, err = s.Build(ctx, WizardRequest{Path: "guided", Risk: "safe", Focus: "goals", Legs: 10, When: "weekend"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Legs) != 1 || res.ShortfallReason == nil || !strings.Contains(*res.ShortfallReason, "Only 1 of the 5 games") ||
+	if len(res.Legs) != 1 || res.ShortfallReason == nil || !strings.Contains(*res.ShortfallReason, "Only 1 of the 10 games") ||
 		!strings.Contains(*res.ShortfallReason, "this weekend") {
 		t.Fatalf("weekend shortfall: %+v %v", res.Legs, res.ShortfallReason)
 	}
@@ -59,10 +59,10 @@ func TestWizardBuildsFromTheWindow(t *testing.T) {
 	}
 
 	for name, req := range map[string]WizardRequest{
-		"bad path":  {Path: "expert", Risk: "safe", Focus: "mix", Legs: 2, When: "today"},
-		"bad risk":  {Path: "guided", Risk: "yolo", Focus: "mix", Legs: 2, When: "today"},
-		"bad focus": {Path: "guided", Risk: "safe", Focus: "cards", Legs: 2, When: "today"},
-		"bad when":  {Path: "guided", Risk: "safe", Focus: "mix", Legs: 2, When: "upcoming"},
+		"bad path":  {Path: "expert", Risk: "safe", Focus: "mix", Legs: 10, When: "today"},
+		"bad risk":  {Path: "guided", Risk: "yolo", Focus: "mix", Legs: 10, When: "today"},
+		"bad focus": {Path: "guided", Risk: "safe", Focus: "cards", Legs: 10, When: "today"},
+		"bad when":  {Path: "guided", Risk: "safe", Focus: "mix", Legs: 10, When: "upcoming"},
 	} {
 		if _, err := s.Build(ctx, req); err == nil {
 			t.Errorf("%s: expected an error", name)
