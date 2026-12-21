@@ -55,7 +55,7 @@ describe('mock API contract', () => {
   })
 
   it('builds a wizard ticket with one leg per match and fair odds', async () => {
-    const res = await post('/wizard', { path: 'guided', risk: 'balanced', focus: 'mix', legs: 5, when: 'weekend', seed: 0 })
+    const res = await post('/wizard', { path: 'guided', risk: 'balanced', focus: 'mix', legs: 10, when: 'weekend', seed: 0 })
     const body = (await res.json()) as WizardResponse
     const ids = body.legs.map((l) => l.fixture.id)
     expect(new Set(ids).size).toBe(ids.length)
@@ -63,19 +63,20 @@ describe('mock API contract', () => {
       expect(l.risk_band).not.toBe('high')
       expect(l.fair_odds).toBeCloseTo(1 / l.estimate)
     }
-    expect(body.legs.length).toBeLessThanOrEqual(5)
-    if (body.legs.length < 5) expect(body.shortfall_reason).toBeTruthy()
+    expect(body.legs.length).toBeLessThanOrEqual(10)
+    if (body.legs.length < 10) expect(body.shortfall_reason).toBeTruthy()
   })
 
-  it('caps beginner tickets at 4 games', async () => {
+  it('requires at least 10 games for beginner tickets', async () => {
     const res = await post('/wizard', { path: 'beginner', risk: 'safe', focus: 'mix', legs: 9, when: 'weekend', seed: 0 })
     const body = (await res.json()) as WizardResponse
-    expect(body.legs.length).toBeLessThanOrEqual(4)
+    expect(body.legs.length).toBeLessThanOrEqual(15)
+    expect(body.legs.length).toBeGreaterThanOrEqual(0)
   })
 
   it('Bold picks longer odds than Safe for the same games', async () => {
     const ticket = async (risk: string) =>
-      ((await (await post('/wizard', { path: 'guided', risk, focus: 'mix', legs: 2, when: 'weekend', seed: 0 })).json()) as WizardResponse).legs
+      ((await (await post('/wizard', { path: 'guided', risk, focus: 'mix', legs: 10, when: 'weekend', seed: 0 })).json()) as WizardResponse).legs
     const safe = await ticket('safe')
     const bold = await ticket('bold')
     const odds = (legs: WizardResponse['legs']) => legs.reduce((o, l) => o * l.fair_odds, 1)

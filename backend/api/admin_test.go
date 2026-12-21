@@ -250,7 +250,9 @@ func TestAdminFeatureFlags(t *testing.T) {
 
 	var flags []services.FeatureFlag
 	if res := authed(t, a, cookie, "GET", "/api/admin/features", "", &flags); res.StatusCode != 200 ||
-		len(flags) != 1 || flags[0].Key != services.CommunityTickets || flags[0].Enabled {
+		len(flags) != 2 ||
+		flags[0].Key != services.CommunityTickets || flags[0].Enabled ||
+		flags[1].Key != services.SurvivalMode || flags[1].Enabled {
 		t.Fatalf("feature flags: %d %+v", res.StatusCode, flags)
 	}
 	if res := authed(t, a, cookie, "PUT", "/api/admin/features/community_tickets", `{"enabled":true}`, nil); res.StatusCode != 204 {

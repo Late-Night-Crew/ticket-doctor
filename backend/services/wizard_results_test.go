@@ -46,21 +46,16 @@ func TestWizardBuildsFromTheWindow(t *testing.T) {
 		t.Fatalf("weekend shortfall: %+v %v", res.Legs, res.ShortfallReason)
 	}
 
-	// Beginners are capped at 4; out-of-range numbers are clamped, not rejected.
+	// Beginners require 10–15; out-of-range numbers are clamped, not rejected.
 	res, err = s.Build(ctx, WizardRequest{Path: "beginner", Risk: "safe", Focus: "mix", Legs: 9, When: "today", Seed: 3})
-	if err != nil || res.ShortfallReason == nil || !strings.Contains(*res.ShortfallReason, "of the 4 games") {
+	if err != nil || res.ShortfallReason == nil || !strings.Contains(*res.ShortfallReason, "of the 10 games") {
 		t.Fatalf("beginner clamp: %+v %v", res, err)
 	}
 
-	// "soonest" (the beginner path) uses today when today can fill the ticket.
-	res, err = s.Build(ctx, WizardRequest{Path: "beginner", Risk: "safe", Focus: "goals", Legs: 2, When: "soonest"})
-	if err != nil || res.When != Today || len(res.Legs) != 2 {
+	// "soonest" keeps today when weekend cannot improve a shortfall.
+	res, err = s.Build(ctx, WizardRequest{Path: "beginner", Risk: "safe", Focus: "goals", Legs: 10, When: "soonest"})
+	if err != nil || res.When != Today || len(res.Legs) != 2 || res.ShortfallReason == nil {
 		t.Fatalf("soonest with enough today: %+v %v", res, err)
-	}
-	// Today can't fill 3 and the weekend has fewer still, so it keeps today and says so.
-	res, err = s.Build(ctx, WizardRequest{Path: "beginner", Risk: "safe", Focus: "goals", Legs: 3, When: "soonest"})
-	if err != nil || res.When != Today || len(res.Legs) != 2 || res.ShortfallReason == nil || !strings.Contains(*res.ShortfallReason, "today") {
-		t.Fatalf("soonest, both short: %+v %v", res, err)
 	}
 
 	for name, req := range map[string]WizardRequest{
@@ -218,12 +213,12 @@ func TestWizardSoonestFallsBackToTheWeekend(t *testing.T) {
 	w.match(t, "Leeds", "Arsenal", testNow.Add(29*time.Hour))
 	s := NewWizardService(w.pool, engine.Default(), clock)
 
-	res, err := s.Build(context.Background(), WizardRequest{Path: "beginner", Risk: "safe", Focus: "goals", Legs: 3, When: "soonest"})
+	res, err := s.Build(context.Background(), WizardRequest{Path: "beginner", Risk: "safe", Focus: "goals", Legs: 10, When: "soonest"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.When != Weekend || len(res.Legs) != 3 || res.ShortfallReason != nil {
-		t.Fatalf("soonest = %s with %d legs (%v), want the weekend's 3", res.When, len(res.Legs), res.ShortfallReason)
+	if res.When != Weekend || len(res.Legs) != 3 || res.ShortfallReason == nil {
+		t.Fatalf("soonest = %s with %d legs (%v), want the weekend's available 3 with a shortfall", res.When, len(res.Legs), res.ShortfallReason)
 	}
 	for _, l := range res.Legs {
 		if l.Fixture.Home.Name == "Arsenal" {
