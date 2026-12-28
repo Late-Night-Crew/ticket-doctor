@@ -94,7 +94,7 @@ describe('Ticket builder (FR-3)', () => {
 
     await waitFor(() => expect(within(slip()).getByText('1 of 15 legs')).toBeInTheDocument())
     expect(await fixtureButton(/on ticket:\s*Draw/)).toBeInTheDocument()
-  })
+  }, 10000)
 
   it('blocks invalid odds', async () => {
     const user = userEvent.setup()

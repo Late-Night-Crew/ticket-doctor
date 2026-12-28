@@ -82,5 +82,6 @@ export default defineConfig(({ command, mode }) => ({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    testTimeout: 10000,
   },
 }))

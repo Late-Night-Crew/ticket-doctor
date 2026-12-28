@@ -23,6 +23,16 @@ type AnalysedLeg struct {
 	UpdatedAt        time.Time
 }
 
+type ContactMessage struct {
+	ID        int64
+	Name      string
+	Country   string
+	Email     string
+	Phone     string
+	Message   string
+	CreatedAt time.Time
+}
+
 type FeatureFlag struct {
 	Key       string
 	Enabled   bool
