@@ -13,6 +13,7 @@ const Glossary = lazy(() => import('./pages/Glossary'))
 const SavedTicket = lazy(() => import('./pages/SavedTicket'))
 const MyTickets = lazy(() => import('./pages/MyTickets'))
 const Community = lazy(() => import('./pages/Community'))
+const Contact = lazy(() => import('./pages/Contact'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 // The admin area (B6) is its own app shell and its own chunks: public visitors never download it.
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
@@ -24,6 +25,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
 const AdminResults = lazy(() => import('./pages/admin/ResultEntry'))
 const AdminThresholds = lazy(() => import('./pages/admin/Thresholds'))
 const AdminFeatureFlags = lazy(() => import('./pages/admin/FeatureFlags'))
+const AdminContacts = lazy(() => import('./pages/admin/Contacts'))
 const Styleguide = import.meta.env.DEV ? lazy(() => import('./pages/Styleguide')) : null
 
 export default function App() {
@@ -41,6 +43,7 @@ export default function App() {
           <Route path="features" element={<AdminFeatureFlags />} />
           <Route path="admins" element={<AdminAccounts />} />
           <Route path="calibration" element={<AdminCalibration />} />
+          <Route path="contacts" element={<AdminContacts />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route element={<AppLayout />}>
@@ -53,6 +56,7 @@ export default function App() {
           <Route path="t/:id" element={<SavedTicket />} />
           <Route path="tickets" element={<MyTickets />} />
           <Route path="community" element={<Community />} />
+          <Route path="contact" element={<Contact />} />
           {Styleguide && <Route path="dev/styleguide" element={<Styleguide />} />}
           <Route path="*" element={<NotFound />} />
         </Route>

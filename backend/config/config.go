@@ -38,6 +38,8 @@ type Config struct {
 	FootballDataOrg FootballDataOrgConfig `mapstructure:"football_data_org"`
 	// Admin configures admin sign-in (B6).
 	Admin AdminConfig `mapstructure:"admin"`
+	// TurnstileSecret verifies public form submissions.
+	TurnstileSecret string `mapstructure:"turnstile_secret"`
 }
 
 // AdminConfig configures admin sessions. Accounts themselves are made with
@@ -256,6 +258,7 @@ func Load(path string) (*Config, error) {
 //	TD_FOOTBALL_DATA_ORG_TOKEN  fixtures API key (secret)
 //	TD_ADMIN_SESSION_SECRET     signs admin sessions (secret)
 //	TD_ADMIN_SETUP_CODE         unlocks first-admin setup in the browser (secret)
+//	TD_TURNSTILE_SECRET_KEY     Cloudflare Turnstile server secret (secret)
 func (c *Config) ApplyEnvironment(lookup func(string) (string, bool)) error {
 	str := func(key string, dst *string) {
 		if v, ok := lookup(key); ok && v != "" {
@@ -277,6 +280,7 @@ func (c *Config) ApplyEnvironment(lookup func(string) (string, bool)) error {
 	str("TD_FOOTBALL_DATA_ORG_TOKEN", &c.FootballDataOrg.Token)
 	str("TD_ADMIN_SESSION_SECRET", &c.Admin.SessionSecret)
 	str("TD_ADMIN_SETUP_CODE", &c.Admin.SetupCode)
+	str("TD_TURNSTILE_SECRET_KEY", &c.TurnstileSecret)
 	list("TD_ALLOWED_ORIGINS", &c.Server.AllowedOrigins)
 	list("TD_TRUSTED_PROXIES", &c.Server.TrustedProxies)
 

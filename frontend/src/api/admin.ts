@@ -14,6 +14,23 @@ export interface Admin {
   last_login_at: string | null
 }
 
+export interface ContactMessage {
+  id: number
+  name: string
+  country: string
+  email: string
+  phone: string
+  message: string
+  created_at: string
+}
+
+export function useContactMessages() {
+  return useQuery({
+    queryKey: ['admin', 'contacts'],
+    queryFn: () => api<ContactMessage[]>('/admin/contacts'),
+  })
+}
+
 export interface ImportRun {
   id: string
   started_at: string

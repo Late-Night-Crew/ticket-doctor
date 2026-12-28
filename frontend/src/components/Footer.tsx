@@ -1,4 +1,5 @@
 import { COPY } from '../config/copy'
+import { Link } from 'react-router'
 
 /** Responsible-gambling footer: 18+ notice and help links (RG-4). */
 export function Footer() {
@@ -30,6 +31,7 @@ export function Footer() {
           </div>
         </div>
         <p className="mb-0 small">{COPY.footer.noStake}</p>
+        <p className="mb-0 small mt-2"><Link to="/contact">Contact us</Link></p>
       </div>
     </footer>
   )

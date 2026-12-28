@@ -15,6 +15,7 @@ const NAV = [
   { to: '/admin/calibration', label: 'Calibration', icon: IconTarget, end: false },
   { to: '/admin/thresholds', label: 'Rule thresholds', icon: IconSliders, end: false },
   { to: '/admin/features', label: 'Feature flags', icon: IconSliders, end: false },
+  { to: '/admin/contacts', label: 'Contact messages', icon: IconUsers, end: false },
   { to: '/admin/admins', label: 'Admins', icon: IconUsers, end: false },
 ]
 

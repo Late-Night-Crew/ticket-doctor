@@ -5,6 +5,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/limiter"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ticketdoctor/api/apierr"
 	"ticketdoctor/pkg/problemdetail"
@@ -29,12 +30,13 @@ type Handler struct {
 	admin       *services.AdminService
 	calibration *services.CalibrationService
 	features    *services.FeatureService
+	contacts    *pgxpool.Pool
 	// secure marks the cookie HTTPS-only (always, except local development).
 	secure bool
 }
 
-func New(auth *services.AuthService, admin *services.AdminService, calibration *services.CalibrationService, features *services.FeatureService, secure bool) *Handler {
-	return &Handler{auth: auth, admin: admin, calibration: calibration, features: features, secure: secure}
+func New(auth *services.AuthService, admin *services.AdminService, calibration *services.CalibrationService, features *services.FeatureService, contacts *pgxpool.Pool, secure bool) *Handler {
+	return &Handler{auth: auth, admin: admin, calibration: calibration, features: features, contacts: contacts, secure: secure}
 }
 
 // Register adds the admin routes under r (which is /api).
@@ -68,6 +70,7 @@ func (h *Handler) Register(r fiber.Router) {
 	signedIn.Get("/calibration", h.calibrationReport)
 	signedIn.Get("/features", h.featuresList)
 	signedIn.Put("/features/:key", h.setFeature)
+	signedIn.Get("/contacts", h.contactsList)
 }
 
 // Disabled answers every admin route when no session secret is configured in
