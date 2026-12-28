@@ -29,8 +29,10 @@ export function Footer() {
             </p>
           </div>
         </div>
-        <p className="mb-0 small">{COPY.footer.noStake}</p>
-        <p className="mb-0 small mt-2"><a href="/contact">Contact us</a></p>
+        <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+          <p className="mb-0 small">{COPY.footer.noStake}</p>
+          <a className="td-footer-contact" href="/contact">Contact us</a>
+        </div>
       </div>
     </footer>
   )

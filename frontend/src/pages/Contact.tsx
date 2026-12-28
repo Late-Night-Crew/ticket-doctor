@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { post } from '../api/client'
+import { IconCheck } from '../components/Icons'
 
 declare global {
   interface Window {
@@ -87,52 +88,79 @@ export default function Contact() {
 
   if (sent) {
     return (
-      <section className="td-page">
-        <h1>Message sent</h1>
-        <p>Thank you. Our team will get back to you using the contact details you provided.</p>
-        <button type="button" className="btn btn-primary" onClick={() => setSent(false)}>Send another message</button>
+      <section className="td-contact td-contact--success">
+        <div className="td-contact-success td-surface text-center">
+          <div className="td-contact-success__icon" aria-hidden="true">
+            <IconCheck width={30} height={30} />
+          </div>
+          <p className="td-eyebrow mb-2">Submitted</p>
+          <h1>Message sent</h1>
+          <p className="text-body-secondary mb-4">
+            Thank you. Our team will get back to you using the contact details you provided.
+          </p>
+          <div className="d-flex flex-column flex-sm-row justify-content-center gap-2">
+            <a className="btn btn-primary" href="/ticket">Check a ticket</a>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setSent(false)}>Send another message</button>
+          </div>
+        </div>
       </section>
     )
   }
 
   return (
-    <section className="td-page">
-      <h1>Contact us</h1>
-      <p className="text-body-secondary">Send us a message and provide at least an email address or phone number.</p>
-      <form className="td-surface p-3 p-md-4" onSubmit={submit}>
-        {error && <div className="alert alert-danger" role="alert">{error}</div>}
-        {!siteKey && (
-          <div className="alert alert-warning" role="alert">Contact submissions are temporarily unavailable.</div>
-        )}
-        <div className="visually-hidden" aria-hidden="true">
-          <label htmlFor="contact-website">Leave this field empty</label>
-          <input id="contact-website" name="website" tabIndex={-1} autoComplete="off" />
-        </div>
-        <div className="mb-3">
-          <label className="form-label" htmlFor="contact-name">Name</label>
-          <input id="contact-name" name="name" className="form-control" required />
-        </div>
-        <div className="mb-3">
-          <label className="form-label" htmlFor="contact-country">Country</label>
-          <input id="contact-country" name="country" className="form-control" required />
-        </div>
-        <div className="row">
-          <div className="col-md-6 mb-3">
-            <label className="form-label" htmlFor="contact-email">Email</label>
-            <input id="contact-email" name="email" type="email" className="form-control" />
+    <section className="td-contact">
+      <header className="td-contact__header">
+        <p className="td-eyebrow mb-2">Support</p>
+        <h1>Contact us</h1>
+        <p>Questions, feedback or a problem with Ticket Doctor? Send us a message.</p>
+      </header>
+      <div className="td-contact__grid">
+        <aside className="td-contact__aside">
+          <h2>What can we help with?</h2>
+          <p>Tell us what happened and include as much detail as you can. We’ll use the contact details you provide to reply.</p>
+          <div className="td-contact__aside-note">
+            Please provide at least an email address or phone number.
           </div>
-          <div className="col-md-6 mb-3">
-            <label className="form-label" htmlFor="contact-phone">Phone number</label>
-            <input id="contact-phone" name="phone" type="tel" className="form-control" />
+        </aside>
+        <form className="td-contact__form td-surface" onSubmit={submit}>
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
+          {!siteKey && (
+            <div className="alert alert-warning" role="alert">Contact submissions are temporarily unavailable.</div>
+          )}
+          <div className="visually-hidden" aria-hidden="true">
+            <label htmlFor="contact-website">Leave this field empty</label>
+            <input id="contact-website" name="website" tabIndex={-1} autoComplete="off" />
           </div>
-        </div>
-        <div className="mb-3">
-          <label className="form-label" htmlFor="contact-message">Message</label>
-          <textarea id="contact-message" name="message" className="form-control" rows={6} required />
-        </div>
-        {siteKey && <div ref={turnstileElement} className="mb-3" />}
-        <button type="submit" className="btn btn-primary" disabled={pending || !siteKey}>{pending ? 'Sending…' : 'Send message'}</button>
-      </form>
+          <div className="row g-3">
+            <div className="col-md-6">
+              <label className="form-label" htmlFor="contact-name">Name</label>
+              <input id="contact-name" name="name" className="form-control" required />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label" htmlFor="contact-country">Country</label>
+              <input id="contact-country" name="country" className="form-control" required />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label" htmlFor="contact-email">Email</label>
+              <input id="contact-email" name="email" type="email" className="form-control" />
+            </div>
+            <div className="col-md-6">
+              <label className="form-label" htmlFor="contact-phone">Phone number</label>
+              <input id="contact-phone" name="phone" type="tel" className="form-control" />
+            </div>
+            <div className="col-12">
+              <label className="form-label" htmlFor="contact-message">Message</label>
+              <textarea id="contact-message" name="message" className="form-control" rows={6} required />
+            </div>
+          </div>
+          {siteKey && <div ref={turnstileElement} className="td-contact__captcha" />}
+          <div className="d-flex justify-content-end">
+            <button type="submit" className="btn btn-primary" disabled={pending || !siteKey}>
+              {pending ? 'Sending…' : 'Send message'}
+            </button>
+          </div>
+        </form>
+      </div>
     </section>
   )
 }
