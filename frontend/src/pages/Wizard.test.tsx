@@ -38,7 +38,7 @@ describe('Ticket wizard (FR-8)', () => {
     expect(screen.getByRole('link', { name: /I know the basics/ })).toHaveAttribute('href', '/wizard/guided')
   })
 
-  it('beginner path: stake warning, Safe by default, two questions, explainer, then the analyser', async () => {
+  it('beginner path: stake warning, Safe by default, questions, explainer, then the analyser', async () => {
     const requests = captureRequests()
     const user = userEvent.setup()
     renderWizard('/wizard/beginner')
@@ -55,10 +55,13 @@ describe('Ticket wizard (FR-8)', () => {
 
     await user.click(choice(/^A mix/))
 
-    // Beginners require at least 10 games.
+    // Beginners can choose 1–5 games.
     expect(screen.getByRole('heading', { name: 'How many games on your ticket?' })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^\d+ games$/ }).map((b) => b.textContent)).toEqual(['10', '11', '12', '13', '14', '15'])
-    await user.click(games(10))
+    expect(screen.getAllByRole('button', { name: /^\d+ games$/ }).map((b) => b.textContent)).toEqual(['1', '2', '3', '4', '5'])
+    await user.click(games(5))
+
+    expect(screen.getByRole('heading', { name: 'When are the matches?' })).toBeInTheDocument()
+    await user.click(choice(/^Today/))
 
     expect(await screen.findByRole('heading', { name: 'Your suggested ticket' })).toBeInTheDocument()
     expect(screen.getByRole('note')).toHaveTextContent(/not guarantees/)
@@ -66,15 +69,13 @@ describe('Ticket wizard (FR-8)', () => {
     expect(screen.getByRole('heading', { name: 'How this ticket works' })).toBeInTheDocument() // FR-8.7
     expect(screen.getAllByText(/Based on each team's last 10 matches/).length).toBeGreaterThan(0) // NFR-5
 
-    // Q9: beginners aren't asked when; the ticket says which window it used.
-    expect(requests.at(-1)).toMatchObject({ path: 'beginner', risk: 'safe', focus: 'mix', legs: 10, when: 'soonest' })
+    expect(requests.at(-1)).toMatchObject({ path: 'beginner', risk: 'safe', focus: 'mix', legs: 5, when: 'today' })
     const answers = within(screen.getByRole('list', { name: 'Your answers' }))
-    expect(answers.queryByText('Today or this weekend')).not.toBeInTheDocument()
-    expect(answers.getByText(/^(Today|This weekend)$/)).toBeInTheDocument()
+    expect(answers.getByText('Today')).toBeInTheDocument()
     expect(screen.getByText('Ticket fair odds')).toBeInTheDocument()
     const legs = screen.getAllByRole('article')
     expect(legs.length).toBeGreaterThan(0)
-    expect(legs.length).toBeLessThanOrEqual(10)
+    expect(legs.length).toBeLessThanOrEqual(5)
 
     // FR-8.8: open in the analyser
     await user.click(screen.getByRole('button', { name: 'Open in analyser' }))
@@ -111,7 +112,7 @@ describe('Ticket wizard (FR-8)', () => {
     await user.click(choice(/^Balanced/))
     expect(screen.getByText('Step 2 of 4')).toBeInTheDocument()
     await user.click(choice(/^Goals/))
-    expect(screen.getAllByRole('button', { name: /^\d+ games$/ })).toHaveLength(6) // 10–15
+    expect(screen.getAllByRole('button', { name: /^\d+ games$/ })).toHaveLength(11) // 5–15
     await user.click(games(10))
     await user.click(choice(/^This weekend/))
 

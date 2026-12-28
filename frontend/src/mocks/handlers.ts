@@ -135,7 +135,8 @@ export const handlers = [
     await delay(LATENCY * 2)
     const body = (await request.json()) as WizardRequest
     const max = body.path === 'beginner' ? RULES.wizard.beginnerMaxLegs : RULES.wizard.maxLegs
-    const target = Math.min(max, Math.max(RULES.wizard.minLegs, Math.round(Number(body.legs) || 0)))
+    const min = body.path === 'beginner' ? RULES.wizard.beginnerMinLegs : RULES.wizard.minLegs
+    const target = Math.min(max, Math.max(min, Math.round(Number(body.legs) || 0)))
 
     const build = (when: 'today' | 'weekend') => {
       let matches = fixturesIn(when).map((f) => {

@@ -359,7 +359,7 @@ export const COPY = {
       beginnerTitle: 'How many games on your ticket?',
       label: (n: number) => `${n} games`,
       help: 'Each extra game multiplies the odds, and makes the whole ticket less likely to win.',
-      beginnerHelp: 'Tickets require at least 10 games. More games make the whole ticket less likely to win.',
+      beginnerHelp: 'Choose from 1 to 5 games.',
       tradeoff:
         'A few Bold games and many Safe games can reach similar odds. What changes is how often the ticket wins.',
     },

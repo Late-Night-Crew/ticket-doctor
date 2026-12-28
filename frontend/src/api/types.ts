@@ -120,7 +120,7 @@ export interface WizardRequest {
   path: WizardPath
   risk: WizardRisk
   focus: WizardFocus
-  /** Exact number of games wanted: 2–10, or 2–4 on the beginner path. */
+  /** Exact number of games wanted: 5–15, or 5 on the beginner path. */
   legs: number
   /** "soonest" (beginner path): today if its games can fill the ticket, otherwise this weekend. */
   when: Exclude<FixtureWindow, 'upcoming'> | 'soonest'

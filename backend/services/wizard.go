@@ -13,9 +13,10 @@ import (
 
 // Wizard limits (SRS FR-8 and addendum A3).
 const (
-	WizardMinLegs         = 10
+	WizardMinLegs         = 5
 	WizardMaxLegs         = 15
-	WizardBeginnerMaxLegs = 15
+	WizardBeginnerMinLegs = 1
+	WizardBeginnerMaxLegs = 5
 )
 
 type WizardRequest struct {
@@ -64,10 +65,12 @@ func NewWizardService(db dbsqlc.DBTX, eng *engine.Engine, now func() time.Time) 
 
 func (s *WizardService) Build(ctx context.Context, req WizardRequest) (*WizardResponse, error) {
 	maxLegs := WizardMaxLegs
+	minLegs := WizardMinLegs
 	switch req.Path {
 	case "guided":
 	case "beginner":
 		maxLegs = WizardBeginnerMaxLegs
+		minLegs = WizardBeginnerMinLegs
 	default:
 		return nil, Invalid("path must be beginner or guided.")
 	}
@@ -85,8 +88,8 @@ func (s *WizardService) Build(ctx context.Context, req WizardRequest) (*WizardRe
 	}
 	// Out-of-range numbers are clamped, as the frontend's mock does (addendum A3).
 	target := int(math.Round(req.Legs))
-	if math.IsNaN(req.Legs) || target < WizardMinLegs {
-		target = WizardMinLegs
+	if math.IsNaN(req.Legs) || target < minLegs {
+		target = minLegs
 	}
 	target = min(target, maxLegs)
 

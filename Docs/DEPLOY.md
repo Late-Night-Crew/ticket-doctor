@@ -1,13 +1,13 @@
 # Going live: Vercel and Render
 
-The site is on **Vercel** (from v0.10.0), described by [`frontend/vercel.json`](../frontend/vercel.json). Vercel hosts the React app, records page views with Vercel Web Analytics, and forwards `/api/*` to the API. The API and database stay on Render's free plan, in Frankfurt (the closest region to Malawi), described by [`render.yaml`](../render.yaml):
+The site is on **Vercel** (from v0.10.0), described by [`frontend/vercel.json`](../frontend/vercel.json). Vercel hosts the React app, records page views with Vercel Web Analytics, and forwards `/api/*` to the API. The API runs on Render and the PostgreSQL database is hosted on Supabase, described by [`render.yaml`](../render.yaml):
 
 | Service | What it is | Free plan |
 |---|---|---|
 | Vercel project `ticket-doctor` | The React app on Vercel's CDN, plus analytics. Forwards `/api/*` to the API | Free (Hobby), always on |
 | `ticket-doctor` (Render) | The old address, ticket-doctor.onrender.com: only redirects to Vercel, so shared links keep working. Keep until at least 2027-03-01 | Free, always on |
 | `ticket-doctor-api` | The Go API, running the release image from `ghcr.io` | Sleeps after 15 minutes idle; the first request then takes about a minute |
-| `ticket-doctor-db` | PostgreSQL 17, 1 GB | **Expires 30 days after creation.** You then have 14 days to upgrade before Render deletes it |
+| Supabase project | PostgreSQL database | Plan limits and project-pause policy apply; verify the current Supabase plan terms |
 
 GitHub does the rest:
 - **Release workflow:** deploys each version tag ([RELEASING.md](../RELEASING.md)).
@@ -129,12 +129,19 @@ Keep the redirect running for at least 90 days, the life of a saved ticket (unti
 
 **Rolling back** past the move: tags before v0.10.0 have no `vercel.json`, so don't rerun the Release workflow for them; use **Vercel → Deployments → Instant Rollback** for the site instead.
 
-## The 30-day database limit
+## Moving the database to Supabase
 
-The free database expires **30 days after it was created**. Render emails before it does. The date is on the database's page. Before then, decide what to do:
+Create the Supabase project, copy the database connection string, and migrate the existing data before changing production.
 
-- **Keep going on Render:** upgrade the database to a paid plan, from about $7 a month. Nothing else changes.
-- **Move:** create the new database, point `TD_DATABASE_URL` (in Render's API service and in the GitHub secret) at it, deploy, and run the import. Matches, teams and profiles come back from the import. **The ticket log does not**, so export it first.
+1. Back up the Render database and keep the backup private.
+2. Restore the backup into Supabase using a direct/session PostgreSQL connection; do not use the transaction pooler for migrations or tools that require multiple statements in a transaction.
+3. In Render, set `ticket-doctor-api`'s `TD_DATABASE_URL` to the Supabase URL and redeploy.
+4. Set the GitHub `TD_DATABASE_URL` secret to the same Supabase URL for Import and Scores workflows.
+5. Verify migrations, import/scores jobs, saved tickets and admin sign-in. Only then decommission the Render database manually.
+
+After the move, `render.yaml` no longer manages the database or supplies `TD_DATABASE_URL`; set it in Render and GitHub as secrets. Supabase and Render connection URLs contain passwords and must never be committed.
+
+The Render free database is time-limited. Check its expiry date and back up before it is deleted.
 
 Exporting the ticket log (the data worth keeping: every analysed leg and suggestion). Use PostgreSQL 17's `pg_dump` and the External Database URL:
 

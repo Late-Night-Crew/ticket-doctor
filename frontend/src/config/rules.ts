@@ -25,9 +25,10 @@ export const RULES = {
   maxLegs: 15,
   wizard: {
     boldFloor: 0.35,
-    minLegs: 10,
+    minLegs: 5,
     maxLegs: 15,
-    beginnerMaxLegs: 15,
+    beginnerMinLegs: 1,
+    beginnerMaxLegs: 5,
   },
   results: {
     /** Below this many settled legs, a hit rate is flagged as a small sample. */

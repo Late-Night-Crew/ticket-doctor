@@ -6,7 +6,7 @@
 # never unreleased code from main. See Docs/DEPLOY.md.
 #
 # Needs (Settings → Secrets and variables → Actions → Secrets):
-#   TD_DATABASE_URL             the database's *External* connection string (Render → ticket-doctor-db → Connect)
+#   TD_DATABASE_URL             the database's external PostgreSQL connection string
 #   TD_FOOTBALL_DATA_ORG_TOKEN  the football-data.org API key
 
 name: Import

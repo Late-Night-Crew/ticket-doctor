@@ -5,7 +5,8 @@
 # rollback to the previous release still works (see RELEASING.md).
 #
 # Configuration comes from environment variables only (no config.yaml):
-#   TD_DATABASE_URL      Postgres connection string (required; Render sets it, see render.yaml)
+#   TD_DATABASE_URL      Postgres connection string (required; set it in the
+#                        hosting provider, see render.yaml)
 #   TD_ALLOWED_ORIGINS   frontend origins, comma-separated (required)
 #   TD_TRUSTED_PROXIES   proxies allowed to set X-Forwarded-For (render.yaml trusts Render's)
 #   PORT                 set by the host

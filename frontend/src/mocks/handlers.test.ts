@@ -67,10 +67,10 @@ describe('mock API contract', () => {
     if (body.legs.length < 10) expect(body.shortfall_reason).toBeTruthy()
   })
 
-  it('requires at least 10 games for beginner tickets', async () => {
+  it('limits beginner tickets to 5 games', async () => {
     const res = await post('/wizard', { path: 'beginner', risk: 'safe', focus: 'mix', legs: 9, when: 'weekend', seed: 0 })
     const body = (await res.json()) as WizardResponse
-    expect(body.legs.length).toBeLessThanOrEqual(15)
+    expect(body.legs.length).toBeLessThanOrEqual(5)
     expect(body.legs.length).toBeGreaterThanOrEqual(0)
   })
 

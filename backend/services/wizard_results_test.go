@@ -46,9 +46,9 @@ func TestWizardBuildsFromTheWindow(t *testing.T) {
 		t.Fatalf("weekend shortfall: %+v %v", res.Legs, res.ShortfallReason)
 	}
 
-	// Beginners require 10–15; out-of-range numbers are clamped, not rejected.
+	// Beginners allow 1–5 games; out-of-range numbers are clamped, not rejected.
 	res, err = s.Build(ctx, WizardRequest{Path: "beginner", Risk: "safe", Focus: "mix", Legs: 9, When: "today", Seed: 3})
-	if err != nil || res.ShortfallReason == nil || !strings.Contains(*res.ShortfallReason, "of the 10 games") {
+	if err != nil || res.ShortfallReason == nil || !strings.Contains(*res.ShortfallReason, "of the 5 games") {
 		t.Fatalf("beginner clamp: %+v %v", res, err)
 	}
 

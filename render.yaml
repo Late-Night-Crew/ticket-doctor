@@ -8,7 +8,7 @@
 #                 └─ /api/* ──rewrite──► ticket-doctor-api (Go, image from ghcr.io)
 #                                                      │
 #   ticket-doctor.onrender.com ──redirect──► Vercel    ▼
-#                                         ticket-doctor-db (Postgres)
+#                                         Supabase (Postgres)
 #
 # The browser only ever talks to the site's address, so the API needs no
 # CORS for it, and the Content-Security-Policy can be 'self' throughout.
@@ -19,15 +19,9 @@
 # turn the Blueprint's auto-sync off (Docs/DEPLOY.md) so editing this file never
 # redeploys an old version.
 
-databases:
-  - name: ticket-doctor-db
-    # Free: 1 GB, expires 30 days after creation (14 more days to upgrade
-    # before it's deleted). Export the ticket log before then: Docs/DEPLOY.md.
-    plan: free
-    region: frankfurt # closest Render region to Malawi; the API is next to it
-    postgresMajorVersion: '17'
-    databaseName: ticketdoctor
-    user: ticketdoctor
+# The legacy Render database is intentionally not declared here. It should be
+# kept available as a backup until the Supabase cutover is verified, then
+# decommissioned manually in the Render dashboard.
 
 services:
   - type: web
@@ -41,9 +35,7 @@ services:
     envVars:
       # The image already sets TD_ENVIRONMENT=PRODUCTION, TD_HOST and JSON logs.
       - key: TD_DATABASE_URL
-        fromDatabase:
-          name: ticket-doctor-db
-          property: connectionString # private network address, inside Render
+        sync: false # Set this manually to the Supabase Postgres connection string.
       # The static site's address. Requests arrive through its /api rewrite, so
       # this only matters for anyone calling the API from another origin.
       - key: TD_ALLOWED_ORIGINS
